@@ -91,25 +91,26 @@ border-radius:10px;padding:8px 12px;position:relative;z-index:1;line-height:1.5}
 .advice-hint{font-size:12px;color:var(--ink-3);margin:0 0 12px;line-height:1.55;background:var(--line-2);
   border-radius:8px;padding:8px 10px}
 .advice-hint b{color:var(--primary)}
-.adv-kind{margin-bottom:14px}
-.adv-kind:last-child{margin-bottom:0}
-.adv-kind-h{font-size:13px;font-weight:700;color:var(--ink);margin:0 0 8px;padding-left:10px;border-left:3px solid var(--primary)}
-.agrp{background:var(--line-2);border-radius:10px;padding:10px 12px;margin-bottom:8px;border-left:4px solid #BFBFBF}
-.agrp.add{background:rgba(17,169,107,.07);border-left-color:var(--ok)}
-.agrp.reduce{background:rgba(245,128,62,.08);border-left-color:var(--bad)}
-.agrp.remove{background:rgba(192,57,43,.08);border-left-color:#C0392B}
-.agh{font-size:12.5px;font-weight:700;margin:0 0 6px;display:flex;align-items:center;gap:6px}
-.agrp.add .agh{color:#0E9A63}
-.agrp.reduce .agh{color:#E07B1A}
-.agrp.remove .agh{color:#C0392B}
-.agrp ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
-.agrp li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:12.5px;
-  background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
-.agrp li .an{font-weight:600;color:var(--ink);max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.agrp li .as{color:var(--ink-2);font-size:11.5px;text-align:right;font-variant-numeric:tabular-nums}
-.agrp li.empty{justify-content:center;color:var(--ink-3);background:transparent;border-style:dashed;font-size:12px}
-.advice-tip{font-size:12.5px;color:var(--ink-2);background:var(--line-2);border:1px dashed var(--line);
-  border-radius:10px;padding:14px 16px;text-align:center;line-height:1.6}
+/* 调整建议小结（2026-11-30 用户要求：由逐条罗列改为小结，不再一长串清单） */
+.adv-card{background:rgba(255,255,255,.72);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.adv-card:last-child{margin-bottom:0}
+.adv-card-h{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:9px;display:flex;align-items:center;gap:9px}
+.adv-card-h::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--primary);box-shadow:0 0 0 3px rgba(59,110,246,.14)}
+.adv-card-h .adv-n{font-size:11px;font-weight:500;color:var(--ink-3);background:var(--line-2);border-radius:9px;padding:2px 8px;margin-left:auto}
+.adv-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:9px}
+.adv-stat{background:var(--line-2);border:1px solid var(--line);border-left:3px solid #BFBFBF;border-radius:9px;padding:8px 10px}
+.adv-stat.add{background:rgba(17,169,107,.07);border-left-color:var(--ok)}
+.adv-stat.reduce{background:rgba(245,128,62,.08);border-left-color:var(--bad)}
+.adv-stat.remove{background:rgba(192,57,43,.08);border-left-color:#C0392B}
+.adv-stat .t{font-size:11.5px;font-weight:700}
+.adv-stat.add .t{color:#0E9A63}
+.adv-stat.reduce .t{color:#E07B1A}
+.adv-stat.remove .t{color:#C0392B}
+.adv-stat .n{font-size:17px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;margin-top:1px}
+.adv-stat .s{font-size:11px;color:var(--ink-2);font-variant-numeric:tabular-nums;margin-top:1px}
+.adv-summary{font-size:12.5px;line-height:1.8;color:var(--ink-2);background:#fff;border:1px solid var(--line);
+  border-radius:9px;padding:10px 12px}
+
 /* KPI 卡片（2026-09-28 起**两排**；2026-11-23 成交维度改 8 张 → 共 14 张）：
    第一排 6 张（店铺GMV / 整体成交转化率 / 搜索流量 / 实际-pv / 实际-pv3 / 实际-pv8）
    第二排 8 张（总花费 / 点击量 / CPC / 直接订单行 / 直接订单金额 / 直接ROI / 直接CVR / 直接加购率）
@@ -698,40 +699,6 @@ footer{opacity:.9}
 @media(max-width:1450px){#compPage{--comp-fs:10.4px}}
 @media(max-width:1330px){#compPage{--comp-fs:10px}}
 
-/* ==========================================================================================
-   15b. 预警页（2026-11-30 新增）：产品分类 × 渠道 的投产（ROI）偏差预警。
-   基准两套，各自写在表头说明里：
-     ① 分类×渠道表：基准 = 该产品分类**全渠道整体** ROI → 找「这个分类里哪个渠道偏了」
-     ② 产品级清单：基准 = 该产品分类**该渠道**整体 ROI → 找「这个渠道里哪个产品偏了」
-   ========================================================================================== */
-#alertPage{display:flex;flex-direction:column;gap:14px}
-.al-ctrl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2);margin-top:2px}
-.al-ctrl select{font-size:12.5px;width:auto;padding:4px 6px}
-.al-ctrl .al-sep{width:1px;height:16px;background:var(--line);margin:0 4px}
-.al-qr{padding:4px 10px;font-size:12px;border:1px solid var(--line);border-radius:8px;
-  background:#fff;cursor:pointer;color:var(--ink-2);font-family:inherit;white-space:nowrap}
-.al-qr:hover{border-color:#BFD4FB;background:var(--primary-soft);color:var(--primary-ink)}
-.al-qr.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
-.al-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.al-kpi{background:linear-gradient(180deg,#FFFFFF,#FBFCFE);border:1px solid var(--line-2);
-  border-radius:12px;padding:11px 14px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
-.al-kpi .k{font-size:11.5px;color:var(--ink-3)}
-.al-kpi .v{font-size:20px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;margin-top:2px}
-.al-kpi .n{font-size:11px;color:var(--ink-3);margin-top:2px}
-.badge{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:600;
-  white-space:nowrap;line-height:1.6;font-variant-numeric:tabular-nums}
-.badge.low{background:#FEECEB;color:#B42318;border:1px solid #F8CBC7}
-.badge.high{background:#FFF4E5;color:#B54708;border:1px solid #F7D9A8}
-.badge.ok{background:#EDF7EF;color:#0A7B45;border:1px solid #C9E9D3}
-.badge.na{background:#F3F5F9;color:#8892A4;border:1px solid #E6EAF2}
-#alertTable tbody tr.r-low td,#alJcTable tbody tr.r-low td{background:#FFF8F7}
-#alertTable tbody tr.r-high td,#alJcTable tbody tr.r-high td{background:#FFFCF4}
-#alertTable tbody tr.r-low td:first-child,#alJcTable tbody tr.r-low td:first-child{border-left:2px solid #F04438}
-#alertTable tbody tr.r-high td:first-child,#alJcTable tbody tr.r-high td:first-child{border-left:2px solid #F79009}
-.al-desc{font-size:12px;color:var(--ink-3);line-height:1.75;margin:8px 0 2px}
-.al-desc b{color:var(--ink-2)}
-.al-desc .al-flag{color:#B42318}
-@media(max-width:1200px){.al-kpis{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:900px){.comp-chips{grid-template-columns:3.6% repeat(3,32.1333%)}}
 @media(max-width:720px){.comp-chips .cc .cc-sku{display:none}}
 /* ---- 首屏加载提示条（2026-11-07）----
@@ -783,11 +750,10 @@ footer{opacity:.9}
 
 <div class="layout">
   <nav class="sheetbar" id="sheetBar" role="tablist" aria-label="页面切换">
-    <button type="button" class="sh-tab on" data-sheet="day" role="tab" aria-selected="true">日报</button>
+    <button type="button" class="sh-tab on" data-sheet="day" role="tab" aria-selected="true">成交</button>
     <button type="button" class="sh-tab" data-sheet="week" role="tab" aria-selected="false">周报</button>
     <button type="button" class="sh-tab" data-sheet="ord" role="tab" aria-selected="false" title="下单维度：付费指标全部换成京准通「下单-*」口径">下单</button>
     <button type="button" class="sh-tab" data-sheet="comp" role="tab" aria-selected="false" title="竞品对比：商智离线报表，全部为脱敏区间口径，不可加总">竞品</button>
-    <button type="button" class="sh-tab" data-sheet="alert" role="tab" aria-selected="false" title="投产预警：按 产品分类 × 渠道 对比整体 ROI，偏差超过阈值即预警">预警</button>
   </nav>
   <aside class="sidebar">
     <div class="fgrp" id="gDay">
@@ -955,71 +921,6 @@ footer{opacity:.9}
       <div id="compBody"></div>
     </div>
 
-    <!-- 预警页（2026-11-30 新增）：产品分类 × 渠道 投产偏差预警。
-         与竞品页一样整块独立：进入时收起侧栏与常规看板 DOM，筛选全在本页控制条里。
-         数据口径 = 「成交」（facts_main，投放进度报表），与「下单」页无关。 -->
-    <div id="alertPage" hidden>
-      <div class="card">
-        <h2>投产预警
-          <span style="font-weight:400;font-size:12px;color:#8892A4;margin-left:8px">
-            产品分类 × 渠道 的 ROI 偏差（超过阈值即预警）
-          </span>
-        </h2>
-        <div class="al-ctrl">
-          <span>时间</span>
-          <input type="date" id="alFrom" class="dinput comp-date">
-          <span class="tilde">~</span>
-          <input type="date" id="alTo" class="dinput comp-date">
-          <button type="button" class="al-qr" data-alqr="d1">当日</button>
-          <button type="button" class="al-qr" data-alqr="d3">近3天</button>
-          <button type="button" class="al-qr" data-alqr="d7">近7天</button>
-          <button type="button" class="al-qr" data-alqr="d15">近15天</button>
-          <span class="al-sep"></span>
-          <span>口径</span>
-          <select id="alMetric">
-            <option value="直接ROI">直接ROI</option>
-            <option value="总ROI">总ROI</option>
-          </select>
-          <span>阈值</span>
-          <select id="alThr">
-            <option value="20">±20%</option>
-            <option value="30" selected>±30%</option>
-            <option value="40">±40%</option>
-          </select>
-          <span>最小花费</span>
-          <select id="alMin">
-            <option value="0">不限</option>
-            <option value="300" selected>¥300</option>
-            <option value="1000">¥1,000</option>
-          </select>
-          <label style="margin-left:4px;cursor:pointer"><input type="checkbox" id="alOnlyWarn"> 只看预警</label>
-        </div>
-        <div class="ch-filterbar" id="alChFilters" style="margin-top:10px"></div>
-        <div class="al-desc" id="alDesc"></div>
-      </div>
-      <div class="al-kpis" id="alKpis"></div>
-      <div class="card">
-        <h2>渠道投产总览<span class="al-sub" style="font-weight:400;font-size:12px;color:#8892A4;margin-left:8px">本期各渠道整体投产，末列与大盘 ROI 对比</span></h2>
-        <div class="tw"><table id="alChTable"></table></div>
-      </div>
-      <div class="card">
-        <h2>分类 × 渠道 × 产品 投产预警
-          <span style="font-weight:400;font-size:12px;color:#8892A4;margin-left:8px">
-            渠道行基准 = 该分类整体 ROI；产品行基准 = 该分类该渠道整体 ROI
-          </span>
-          <label style="margin-left:auto;font-weight:400;font-size:12px;color:#67728A;cursor:pointer">
-            <input type="checkbox" id="alExpandAll"> 展开全部产品
-          </label>
-        </h2>
-        <div class="tw dim-tw"><table id="alertTable"></table></div>
-      </div>
-      <div class="card">
-        <h2>预警清单（按花费降序）
-          <span style="font-weight:400;font-size:12px;color:#8892A4;margin-left:8px">渠道级 + 产品级被预警的行，可直接照着调</span>
-        </h2>
-        <div class="tw dim-tw" style="max-height:none"><table id="alJcTable"></table></div>
-      </div>
-    </div>
 
     <footer>数据源：京准通后台导出 CSV（已剔除冷柜计划，并按匹配表补齐渠道/简称/产品定位等维度）　|　管道：process_datasources.py → ingest.py　|　渲染：ECharts</footer>
   </div>
@@ -1069,7 +970,7 @@ footer{opacity:.9}
   </div>
 </div>
 
-<script src="core_a.js?v=565b1a7049"></script><script src="core_b.js?v=565b1a7049"></script>
+<script src="core_a.js?v=166adf9c63"></script><script src="core_b.js?v=166adf9c63"></script>
 <script>
 (async () => {
 /* ---- 数据解包 ----
@@ -1155,23 +1056,23 @@ try {
 window.DS = DS; window.Q = Q;
 /* 明细懒加载开关：build 侧替换为 null（全量内嵌）或 "detail.js?v=..."（分文件懒加载）。
    分文件时 facts_kw_detail / facts_aud_detail 不内嵌，首屏渲染后再拉取、回填并重渲染。 */
-const LAZY_DETAIL = "detail.js?v=d2b8c16d6c";
+const LAZY_DETAIL = "detail.js?v=231e76c3bf";
 /* 历史明细分片（2026-10-05 瘦身）：近期明细在 detail.js，**更早的日期**在 detail_hist.js，
    仅当所选区间（或「调整建议」的近一月）早于已加载明细窗口时才按需拉取。
    拉取完成前**不渲染**偏小的假总计，改为显示「正在加载历史明细」——口径宁缺毋滥。 */
-const LAZY_HIST = "detail_hist.js?v=2d0e406283";
+const LAZY_HIST = "detail_hist.js?v=154be19254";
 /* 同期包（2026-11-10）：2025 年同期行已从核心包拆出，只服务「对比日期 → 同比」。
    首屏不下；明细到货后空闲预取，用户点「同比」时若还没到则当场等它。
    null = 本地版（同期已全量内嵌）。 */
-const LAZY_YOY = "yoy.js?v=ac64f8b6a0";
+const LAZY_YOY = "yoy.js?v=1b91d594d1";
 /* 人群事实表外置（2026-11-12 首屏瘦身）：facts_aud 从核心包拆出，单独落 facts_aud.js。
    动因：核心包 gzip 1218KB 里 1069KB(88%) 是 facts_aud（65216 行 = 日期×三级分类×简称×定位），
         而首屏 13 张 KPI、趋势图一行都不用 —— 它只服务「人群分类」维度表、
         「调整建议」面板和渠道下拉的枚举。拆出后核心包降到 ~150KB。
    策略：首屏渲染完成后空闲预取（与 detail.js 错峰），到货后重建 factsAud 并重绘；口径零变化。
    null = 本地版（全量内嵌）。 */
-const LAZY_AUD = "facts_aud.js?v=e501091ad5";
-const AUD_VER  = "7fc5d5daa0ae";
+const LAZY_AUD = "facts_aud.js?v=7b2340690d";
+const AUD_VER  = "a0fea5a7e227";
 /* 状态变量在此声明（而非文件末尾）：首屏 refreshTables 早于底部懒加载代码执行，
    若放在末尾会踩 let 的 TDZ，直接抛 ReferenceError 白屏。 */
 let audReady = !LAZY_AUD, audLoading = false, audFailed = false, audTried = 0;
@@ -1179,8 +1080,8 @@ let audReady = !LAZY_AUD, audLoading = false, audFailed = false, audTried = 0;
    用途：识别「CDN 半包 / 命中损坏缓存」这类**静默**失败——以往外层 catch(e){} 会把它吞掉，
    表现为「关键词明细 / 人群明细」两张表永久空白且无任何提示（2026-10-15 用户报障）。
    校验值不符（或解包抛错）→ 自动带 cache-buster 重试；重试仍失败才显示可点击重试的提示。 */
-const DETAIL_VER = "f979b596f6e4";
-const HIST_VER   = "a2512d1586ea";
+const DETAIL_VER = "5b00ddef24f7";
+const HIST_VER   = "b0ff77b3fabc";
 let histReady = !LAZY_HIST, histLoading = false, histFailed = false, histTried = 0;
 /* 近期明细分片加载状态：detailFailed 用于「失败后给提示而不是永久空白」 */
 let detailLoading = false, detailFailed = false, detailTried = 0;
@@ -1402,7 +1303,7 @@ let factsKwD = [], factsAudD = [], detailReady = false;
    动因：明细表对比期原来也从 facts_kw_detail 取，而该表按设计不含 2025 行 →
         点「同比」后小字恒空（用户报「11 月份还是没有」）。
    来源：① 部署版 = yoy.js 懒加载包里的 facts_kw_detail_yoy（首屏不含，点同比/空闲预取到货）；
-        ② 本地单文件版 = DS 直读（"yoy.js?v=ac64f8b6a0"=null，全量内嵌）。
+        ② 本地单文件版 = DS 直读（"yoy.js?v=1b91d594d1"=null，全量内嵌）。
    ⚠️ 只在「对比日期落在 2025」时启用，其余情况仍走 facts_kw_detail —— 当期口径零变化。 */
 let factsKwDYoy = [];
 function fillYoyDetail(dsrc){
@@ -1834,33 +1735,53 @@ function computeAdvice(kind){
     const share = totWeekCost ? o['花费'] / totWeekCost : 0;
     if (o['直接ROI'] != null && cat['直接ROI'] != null && o['直接ROI'] > cat['直接ROI']
         && o['CPC'] != null && cat['CPC'] != null && o['CPC'] <= cat['CPC'] * 1.3)
-      add.push({name: nameOf(k), roi:o['直接ROI'], croi:cat['直接ROI'], cpc:o['CPC'], ccpc:cat['CPC']});
+      add.push({name: nameOf(k), roi:o['直接ROI'], croi:cat['直接ROI'], cpc:o['CPC'], ccpc:cat['CPC'], cost:num(o['花费'])});
     if (o['直接ROI'] != null && cat['直接ROI'] != null && o['直接ROI'] < cat['直接ROI'] * 0.4 && share > 0.02)
-      reduce.push({name: nameOf(k), roi:o['直接ROI'], croi:cat['直接ROI'], share});
+      reduce.push({name: nameOf(k), roi:o['直接ROI'], croi:cat['直接ROI'], share, cost:num(o['花费'])});
   }
   for (const [k, o] of mk){
     const mshare = totMonthOrder ? o['总订单行'] / totMonthOrder : 0;
     if (mshare < 0.02 && o['直接ROI'] != null && overallMonth['直接ROI'] != null && o['直接ROI'] < overallMonth['直接ROI'] * 0.4)
-      remove.push({name: nameOf(k), mshare, roi:o['直接ROI'], oroi:overallMonth['直接ROI']});
+      remove.push({name: nameOf(k), mshare, roi:o['直接ROI'], oroi:overallMonth['直接ROI'], cost:num(o['花费'])});
   }
-  return {add, reduce, remove};
+  return {add, reduce, remove, weekCost: totWeekCost, monthCost: overallMonth['花费'] || 0};
 }
 
-function adviceGroupHTML(title, cls, items, sub){
-  const rows = items.length
-    ? items.map(it => `<li><span class="an">${esc(it.name)}</span><span class="as">${sub(it)}</span></li>`).join('')
-    : `<li class="empty">无</li>`;
-  return `<div class="agrp ${cls}"><div class="agh">${title}</div><ul>${rows}</ul></div>`;
-}
+/* 调整建议小结（2026-11-30 用户要求：不再逐条罗列，改为「数量 + 花费 + 一段结论」）
+   加投/减投取近一周、删除取近一月，两个窗口的花费占比分母分开，不混算。 */
 function adviceKindHTML(label, a, noun){
-  return `<div class="adv-kind"><div class="adv-kind-h">${label}</div>`
-    + adviceGroupHTML(`▲ 加投${noun}（近一周 直接ROI 高于所属分类且 CPC 不超所属分类 30%）`,'add', a.add,
-        it => `直接ROI ${fmtRoi(it.roi)} > 分类 ${fmtRoi(it.croi)} ｜ CPC ¥${fmt1(it.cpc)} ≤ 分类 ¥${fmt1(it.ccpc)}×1.3`)
-    + adviceGroupHTML(`▼ 减投${noun}（近一周 直接ROI 低于所属分类 40% 且消耗占比 > 整体 2%）`,'reduce', a.reduce,
-        it => `直接ROI ${fmtRoi(it.roi)} < 分类 ${fmtRoi(it.croi)}×40% ｜ 消耗占比 ${fmtPct1(it.share*100)}`)
-    + adviceGroupHTML(`✕ 删除${noun}（近一月订单量贡献 < 整体 2% 且 直接ROI < 整体 40%）`,'remove', a.remove,
-        it => `订单量贡献 ${fmtPct1(it.mshare*100)} ｜ 直接ROI ${fmtRoi(it.roi)} < 整体 ${fmtRoi(it.oroi)}×40%`)
-    + `</div>`;
+  const nA = a.add.length, nR = a.reduce.length, nD = a.remove.length;
+  const cA = a.add.reduce((t,it) => t + num(it.cost), 0);
+  const cR = a.reduce.reduce((t,it) => t + num(it.cost), 0);
+  const cD = a.remove.reduce((t,it) => t + num(it.cost), 0);
+  const wk = num(a.weekCost), mo = num(a.monthCost);
+  const pctW = c => wk ? fmtPct1(c / wk * 100) : '—';
+  const pctM = c => mo ? fmtPct1(c / mo * 100) : '—';
+  const stat = (cls, tag, n, cost, pct, note) =>
+    `<div class="adv-stat ${cls}"><div class="t">${tag}</div><div class="n">${n} ${noun}</div>`
+    + `<div class="s">${fmtAmt(cost)} · ${pct}${note || ''}</div></div>`;
+  const focus = arr => arr.slice().sort((x,y) => num(y.cost) - num(x.cost)).slice(0, 2)
+    .map(it => `${it.name}（${fmtAmt(it.cost)}）`).join('、');
+  const fR = focus(a.reduce), fA = focus(a.add), fD = focus(a.remove);
+  let lead;
+  if (!nA && !nR && !nD){
+    lead = `近一周与近一月均无命中规则的${noun}，维持现状即可。`;
+  } else {
+    lead = `近一周 ${nA + nR} 个${noun}命中加减投规则：加投 ${nA} 个（花费 ${fmtAmt(cA)}，占 ${pctW(cA)}）、`
+      + `减投 ${nR} 个（花费 ${fmtAmt(cR)}，占 ${pctW(cR)}）`;
+    lead += nD
+      ? `；近一月 ${nD} 个${noun}产出过低，合计花费 ${fmtAmt(cD)}（占 ${pctM(cD)}），可考虑清理。`
+      : '；近一月无需清理的对象。';
+    if (fR) lead += ` 减投优先看 ${fR}。`;
+    if (fA) lead += ` 加投优先看 ${fA}。`;
+    else if (!nR && fD) lead += ` 清理优先看 ${fD}。`;
+  }
+  return `<div class="adv-card"><div class="adv-card-h">${label}<span class="adv-n">近一周 + 近一月</span></div>`
+    + `<div class="adv-stats">`
+      + stat('add', '▲ 加投', nA, cA, pctW(cA))
+      + stat('reduce', '▼ 减投', nR, cR, pctW(cR))
+      + stat('remove', '✕ 删除', nD, cD, pctM(cD), ' · 近一月')
+    + `</div><div class="adv-summary">${esc(lead)}</div></div>`;
 }
 function prodLabel(){
   if(fJcSet.size===0 && fDwSet.size===0) return '全部';
@@ -5000,295 +4921,6 @@ async function compSnapAll(){
   if (b) b.addEventListener('click', function(){ compSnapAll(); });
 })();
 
-/* ==========================================================================================
-   预警页（2026-11-30 新增）
-   口径：成交维度（facts_main / 投放进度报表），页面自带日期区间与渠道筛选，不叠加侧栏筛选。
-   判定：行 ROI 与「基准」相比，低于 基准×(1-阈值) → 偏低；高于 基准×(1+阈值) → 偏高；
-        花费 < 最小花费门槛 的行不参与判定（小额噪声）。
-   两套基准：
-     表「分类×渠道」：基准 = 该产品分类**全渠道整体** ROI  → 看「分类里哪个渠道偏了」
-     表「产品级清单」：基准 = 该产品分类**同一渠道**整体 ROI → 看「渠道里哪个产品偏了」
-   ========================================================================================== */
-const AL_THR_DEF = 30;
-let alFrom = allDates.length ? allDates[Math.max(0, allDates.length - 7)] : '';
-let alTo   = allDates.length ? allDates[allDates.length - 1] : '';
-let alMetric = '直接ROI';          // '直接ROI' | '总ROI'
-let alThr = AL_THR_DEF;
-let alMin = 300;                   // 最小花费门槛（元）
-let alOnlyWarn = false;            // 只看预警
-const alChSet = new Set();         // 渠道多选（空 = 全部）
-const alDwName = r => { const d = String(r['产品定位'] ?? '').trim(); return (d && d !== '-') ? d : '未分类'; };
-const alChName = r => String(r['渠道'] ?? '').trim() || '未匹配';
-
-/* 判定：返回 {s:'low'|'high'|'ok'|'na', dev} */
-function alJudge(roi, base, cost){
-  if (cost < alMin) return { s:'na', dev:null };
-  if (!(base > 0) || roi === null || roi === undefined) return { s:'na', dev:null };
-  const dev = (roi / base - 1) * 100;
-  if (dev <= -alThr) return { s:'low',  dev };
-  if (dev >=  alThr) return { s:'high', dev };
-  return { s:'ok', dev };
-}
-function alBadge(s, dev){
-  if (s === 'low')  return `<span class="badge low">▼ 偏低 ${Math.abs(dev).toFixed(0)}%</span>`;
-  if (s === 'high') return `<span class="badge high">▲ 偏高 ${dev.toFixed(0)}%</span>`;
-  if (s === 'ok')   return '<span class="badge ok">正常</span>';
-  return '<span class="badge na">不判</span>';
-}
-const alDevTxt = (s, dev) => (s === 'low' || s === 'high')
-  ? `<span style="color:${s === 'low' ? '#B42318' : '#B54708'};font-weight:600">${dev > 0 ? '+' : ''}${dev.toFixed(0)}%</span>`
-  : '<span class="muted">—</span>';
-
-function renderAlChFilters(){
-  const el = document.getElementById('alChFilters'); if(!el) return;
-  el.innerHTML = '<span class="fbar-lbl">渠道<span class="fbar-sub">（不选=全部）</span></span>'
-    + channels.map(c => `<label><input type="checkbox" data-alch="${encodeURIComponent(c)}" ${alChSet.has(c)?'checked':''}> ${c}</label>`).join('');
-}
-function alQuickLabel(){
-  const n = allDates.indexOf(alFrom);
-  const m = allDates.indexOf(alTo);
-  if (n < 0 || m < 0) return '';
-  if (n === m && m === allDates.length-1) return 'd1';
-  if (m === allDates.length-1){
-    if (m - n + 1 === 3) return 'd3';
-    if (m - n + 1 === 7) return 'd7';
-    if (m - n + 1 === 15) return 'd15';
-  }
-  return '';
-}
-function markAlQuick(){
-  const cur = alQuickLabel();
-  document.querySelectorAll('#alertPage .al-qr').forEach(b => b.classList.toggle('on', b.dataset.alqr === cur));
-}
-
-function renderAlert(){
-  const page = document.getElementById('alertPage'); if(!page) return;
-  const metric = alMetric, thr = alThr;
-  /* 1) 取数：只受「本页日期 + 含追加」约束（不叠加侧栏筛选） */
-  const rows0 = factsMainWin.filter(r => r['日期'] >= alFrom && r['日期'] <= alTo && inApp(r))
-    .map(r => Object.assign({}, r, {
-      _dw: alDwName(r), _ch: alChName(r),
-      _jc: String(r['简称'] ?? '').trim() || '未匹配'
-    }));
-  const rowsF = alChSet.size ? rows0.filter(r => alChSet.has(r._ch)) : rows0;   // 渠道筛选只影响显示与占比，不动基准
-  const totF = sumObj(rowsF);                 // 当前筛选范围合计（KPI / 占比分母）
-  const totRoi = totF[metric];
-  const totAll = sumObj(rows0);               // 大盘 = 全渠道合计（不随渠道筛选变）
-  const totRoiAll = totAll[metric];
-  const roiOf = o => (o && o[metric] !== null && o[metric] !== undefined) ? num(o[metric]) : null;
-
-  /* 2) 聚合：基准一律用 rows0（全渠道），保证筛选单渠道时基准仍是「整体」 */
-  const dwAll  = agg(rows0, ['_dw']);
-  const dwMap  = new Map(dwAll.map(o => [o['_dw'], o]));
-  const chAll  = agg(rows0, ['_dw','_ch']);
-  const chMap  = new Map(chAll.map(o => [o['_dw'] + '\u0001' + o['_ch'], o]));
-  const chOnly = agg(rows0, ['_ch']).sort((a,b) => num(b['花费']) - num(a['花费']));
-
-  /* 3) 树：分类 -> 渠道 -> 产品 */
-  const dwSel = agg(rowsF, ['_dw']);
-  const chSel = agg(rowsF, ['_dw','_ch']);
-  const jcSel = agg(rowsF, ['_dw','_ch','_jc']);
-  const tree = dwSel.slice().sort((a,b) => num(b['花费']) - num(a['花费'])).map(dwO => {
-    const dw = dwO['_dw'];
-    const baseDwRoi = roiOf(dwMap.get(dw));
-    const chNodes = chSel.filter(o => o['_dw'] === dw)
-      .sort((a,b) => num(b['花费']) - num(a['花费'])).map(chO => {
-        const ch = chO['_ch'];
-        const baseChRoi = roiOf(chMap.get(dw + '\u0001' + ch));
-        const chRoi = roiOf(chO);
-        const j1 = Object.assign(alJudge(chRoi, baseDwRoi, num(chO['花费'])), { roi: chRoi, base: baseDwRoi });
-        const jcs = jcSel.filter(o => o['_dw'] === dw && o['_ch'] === ch)
-          .sort((a,b) => num(b['花费']) - num(a['花费']))
-          .map(o => {
-            const cost = num(o['花费']);
-            return { o, jc:o['_jc'], roi:roiOf(o), cost, base:baseChRoi, ...alJudge(roiOf(o), baseChRoi, cost) };
-          });
-        return { o:chO, ch, j1, jcs, cost:num(chO['花费']),
-          lo:jcs.filter(x => x.s === 'low').length, hi:jcs.filter(x => x.s === 'high').length };
-      });
-    return { dw, o:dwO, baseDwRoi, chNodes,
-      lo:chNodes.filter(n => n.j1.s === 'low').length,
-      hi:chNodes.filter(n => n.j1.s === 'high').length };
-  });
-
-  /* 4) 统计（不受「只看预警」影响） */
-  const chWarnLow  = tree.reduce((a,n) => a + n.lo, 0);
-  const chWarnHigh = tree.reduce((a,n) => a + n.hi, 0);
-  const jcWarnLow  = tree.reduce((a,n) => a + n.chNodes.reduce((b,c) => b + c.lo, 0), 0);
-  const jcWarnHigh = tree.reduce((a,n) => a + n.chNodes.reduce((b,c) => b + c.hi, 0), 0);
-  const warnCost = tree.reduce((a,n) => a + n.chNodes.reduce((b,c) =>
-    b + ((c.j1.s === 'low' || c.j1.s === 'high') ? c.cost : 0)
-      + c.jcs.filter(x => x.s === 'low' || x.s === 'high').reduce((d,x) => d + x.cost, 0), 0), 0);
-
-  /* ---- KPI ---- */
-  const kp = document.getElementById('alKpis');
-  if (kp) kp.innerHTML = `
-    <div class="al-kpi"><div class="k">本期总花费</div><div class="v">${fmtAmt(totF['花费'])}</div>
-      <div class="n">${fmtDate(alFrom)} ~ ${fmtDate(alTo)}${alChSet.size ? '（已选 ' + alChSet.size + ' 个渠道）' : '（全渠道）'}</div></div>
-    <div class="al-kpi"><div class="k">整体 ${metric}</div><div class="v">${totRoi === null ? '—' : fmtRoi(totRoi)}</div>
-      <div class="n">点击 ${fmtInt(totF['点击数'])} · 直接订单行 ${fmtInt(totF['直接订单行'])}</div></div>
-    <div class="al-kpi"><div class="k">渠道级预警</div>
-      <div class="v"><span style="color:#B42318">${chWarnLow}</span> 低 · <span style="color:#B54708">${chWarnHigh}</span> 高</div>
-      <div class="n">基准 = 该分类全渠道整体 ROI · 阈值 ±${thr}%</div></div>
-    <div class="al-kpi"><div class="k">产品级预警</div>
-      <div class="v"><span style="color:#B42318">${jcWarnLow}</span> 低 · <span style="color:#B54708">${jcWarnHigh}</span> 高</div>
-      <div class="n">基准 = 该分类该渠道整体 ROI · 最小花费 ¥${fmtInt(alMin)}</div></div>`;
-
-  /* ---- 表1：渠道投产总览 ---- */
-  let h1 = '<thead><tr><th class="l">渠道</th><th>花费</th><th>花费占比</th><th>点击</th><th>CPC</th>'
-         + '<th>直接订单行</th><th>直接ROI</th><th>总ROI</th><th>点击占比</th><th title="大盘 = 全渠道（不受下方渠道勾选影响）合计 ROI">与大盘ROI</th></tr></thead><tbody>';
-  chOnly.filter(o => !alChSet.size || alChSet.has(o['_ch'])).forEach(o => {
-    const pctC = totF['花费'] ? num(o['花费']) / totF['花费'] * 100 : 0;
-    const pctK = totF['点击数'] ? num(o['点击数']) / totF['点击数'] * 100 : 0;
-    const roi = roiOf(o);
-    const dv = (roi !== null && totRoiAll > 0) ? (roi / totRoiAll - 1) * 100 : null;   /* 大盘固定 = 全渠道 */
-    const dvHtml = dv === null ? '<span class="muted">—</span>'
-      : `<span style="color:${dv < 0 ? '#B42318' : '#0A7B45'};font-weight:600">${dv > 0 ? '+' : ''}${dv.toFixed(0)}%</span>`;
-    h1 += `<tr><td class="l">${o['_ch'] || '(空)'}</td>`
-        + `<td>${fmtAmt(o['花费'])}</td><td>${fmtPct1(pctC)}</td>`
-        + `<td>${fmtInt(o['点击数'])}</td><td>${o['CPC'] === null ? '—' : fmt1(o['CPC'])}</td>`
-        + `<td>${fmtInt(o['直接订单行'])}</td>`
-        + `<td><b>${roi === null ? '—' : fmtRoi(roi)}</b></td>`
-        + `<td>${o['总ROI'] === null ? '—' : fmtRoi(o['总ROI'])}</td>`
-        + `<td>${fmtPct1(pctK)}</td><td>${dvHtml}</td></tr>`;
-  });
-  h1 += `<tr class="totrow"><td class="l"><b>合计</b></td><td><b>${fmtAmt(totF['花费'])}</b></td><td>100%</td>`
-      + `<td>${fmtInt(totF['点击数'])}</td><td>${totF['CPC'] === null ? '—' : fmt1(totF['CPC'])}</td>`
-      + `<td>${fmtInt(totF['直接订单行'])}</td><td><b>${totRoi === null ? '—' : fmtRoi(totRoi)}</b></td>`
-      + `<td>${totF['总ROI'] === null ? '—' : fmtRoi(totF['总ROI'])}</td><td>100%</td>`
-      + (alChSet.size
-          ? `<td>${totRoiAll > 0 && totRoi !== null ? '<span style="color:' + ((totRoi/totRoiAll-1) < 0 ? '#B42318' : '#0A7B45') + ';font-weight:600">' + ((totRoi/totRoiAll-1)*100 > 0 ? '+' : '') + ((totRoi/totRoiAll-1)*100).toFixed(0) + '%</span>' : '—'}</td>`
-          : '<td>—</td>')
-      + `</tr></tbody>`;
-  document.getElementById('alChTable').innerHTML = h1;
-
-  /* ---- 表2：分类 -> 渠道 -> 产品 三级树 ---- */
-  const expandAll = !!(document.getElementById('alExpandAll') || {}).checked;
-  let h2 = '<thead><tr><th class="l">产品分类 / 渠道 / 产品（简称）</th><th>花费</th><th>占比</th><th>点击</th><th>CPC</th>'
-         + '<th>直接订单行</th><th>' + metric + '</th><th>基准</th><th>偏差</th><th>预警</th></tr></thead><tbody>';
-  let shownRows = 0;
-  tree.forEach(n => {
-    const dwCounts = n.lo + n.hi;
-    const prodCounts = n.chNodes.reduce((a,c) => a + c.lo + c.hi, 0);
-    if (alOnlyWarn && !dwCounts && !prodCounts) return;
-    shownRows++;
-    const dwCost = num(n.o['花费']);
-    h2 += `<tr class="lv1"><td class="l"><span class="tgl open">▾</span><span><b>${n.dw}</b></span></td>`
-        + `<td><b>${fmtAmt(dwCost)}</b></td>`
-        + `<td>${fmtPct1(totF['花费'] ? dwCost / totF['花费'] * 100 : 0)}</td>`
-        + `<td>${fmtInt(n.o['点击数'])}</td><td>${n.o['CPC'] === null ? '—' : fmt1(n.o['CPC'])}</td>`
-        + `<td>${fmtInt(n.o['直接订单行'])}</td>`
-        + `<td><b>${n.o[metric] === null ? '—' : fmtRoi(n.o[metric])}</b></td>`
-        + `<td class="muted">分类整体</td><td><span class="muted">—</span></td>`
-        + `<td>${n.lo ? '<span class="badge low">▼' + n.lo + '</span> ' : ''}${n.hi ? '<span class="badge high">▲' + n.hi + '</span>' : ''}${dwCounts ? '' : '<span class="muted">—</span>'}</td></tr>`;
-    n.chNodes.forEach(c => {
-      const cw = (c.j1.s === 'low' || c.j1.s === 'high');
-      if (alOnlyWarn && !cw && !c.lo && !c.hi) return;
-      const cls = c.j1.s === 'low' ? 'r-low' : (c.j1.s === 'high' ? 'r-high' : '');
-      const open = (expandAll || c.lo || c.hi);
-      h2 += `<tr class="lv2 ${cls}"><td class="l" style="padding-left:26px"><span class="tgl ${open ? 'open' : ''}">${open ? '▾' : '▸'}</span>${c.ch}</td>`
-          + `<td>${fmtAmt(c.cost)}</td><td>${fmtPct1(totF['花费'] ? c.cost / totF['花费'] * 100 : 0)}</td>`
-          + `<td>${fmtInt(c.o['点击数'])}</td><td>${c.o['CPC'] === null ? '—' : fmt1(c.o['CPC'])}</td>`
-          + `<td>${fmtInt(c.o['直接订单行'])}</td>`
-          + `<td>${c.j1.roi === null ? '<span class="muted">—</span>' : '<b>' + fmtRoi(c.j1.roi) + '</b>'}</td>`
-          + `<td class="muted">${c.j1.base ? fmtRoi(c.j1.base) : '—'}</td>`
-          + `<td>${alDevTxt(c.j1.s, c.j1.dev)}</td>`
-          + `<td>${alBadge(c.j1.s, c.j1.dev)}${c.lo ? ' <span class="badge low" title="该渠道下有 ' + c.lo + ' 个产品偏低">▼' + c.lo + '</span>' : ''}${c.hi ? ' <span class="badge high" title="该渠道下有 ' + c.hi + ' 个产品偏高">▲' + c.hi + '</span>' : ''}</td></tr>`;
-      if (!open) return;
-      c.jcs.forEach(x => {
-        if (alOnlyWarn && x.s !== 'low' && x.s !== 'high') return;
-        const pcls = x.s === 'low' ? 'r-low' : (x.s === 'high' ? 'r-high' : '');
-        h2 += `<tr class="lv2 ${pcls}" style="opacity:${x.s === 'ok' ? '.7' : '1'}"><td class="l" style="padding-left:52px">${x.jc}</td>`
-            + `<td>${fmtAmt(x.cost)}</td><td>${fmtPct1(totF['花费'] ? x.cost / totF['花费'] * 100 : 0)}</td>`
-            + `<td>${fmtInt(x.o['点击数'])}</td><td>${x.o['CPC'] === null ? '—' : fmt1(x.o['CPC'])}</td>`
-            + `<td>${fmtInt(x.o['直接订单行'])}</td>`
-            + `<td>${x.roi === null ? '<span class="muted">—</span>' : fmtRoi(x.roi)}</td>`
-            + `<td class="muted">${x.base ? fmtRoi(x.base) : '—'}</td>`
-            + `<td>${alDevTxt(x.s, x.dev)}</td><td>${alBadge(x.s, x.dev)}</td></tr>`;
-      });
-    });
-  });
-  if (!shownRows){
-    h2 += `<tr><td class="l muted" colspan="10" style="text-align:center;padding:22px 0">本期无满足条件的行（可能被「只看预警」或「最小花费」筛掉）</td></tr>`;
-  } else {
-    h2 += `<tr class="totrow"><td class="l"><b>合计</b></td><td><b>${fmtAmt(totF['花费'])}</b></td><td>100%</td>`
-        + `<td>${fmtInt(totF['点击数'])}</td><td>${totF['CPC'] === null ? '—' : fmt1(totF['CPC'])}</td>`
-        + `<td>${fmtInt(totF['直接订单行'])}</td><td><b>${totRoi === null ? '—' : fmtRoi(totRoi)}</b></td>`
-        + `<td>—</td><td>—</td><td>${chWarnLow}低 / ${chWarnHigh}高 · 产品 ${jcWarnLow}低 / ${jcWarnHigh}高</td></tr>`;
-  }
-  document.getElementById('alertTable').innerHTML = h2 + '</tbody>';
-
-  /* ---- 表3：预警清单（渠道级 + 产品级，按花费降序） ---- */
-  const list = [];
-  tree.forEach(n => n.chNodes.forEach(c => {
-    if (c.j1.s === 'low' || c.j1.s === 'high')
-      list.push({ lv:'渠道', dw:n.dw, name:c.ch, ch:c.ch, cost:c.cost, roi:c.j1.roi, base:c.j1.base, s:c.j1.s, dev:c.j1.dev, o:c.o });
-    c.jcs.forEach(x => {
-      if (x.s === 'low' || x.s === 'high')
-        list.push({ lv:'产品', dw:n.dw, name:x.jc, ch:c.ch, cost:x.cost, roi:x.roi, base:x.base, s:x.s, dev:x.dev, o:x.o });
-    });
-  }));
-  list.sort((a,b) => b.cost - a.cost);
-  let h3 = '<thead><tr><th class="l">维度</th><th class="l">产品分类</th><th class="l">渠道</th><th class="l">产品（简称）</th>'
-         + '<th>花费</th><th>点击</th><th>直接订单行</th><th>' + metric + '</th><th>基准</th><th>偏差</th><th>预警</th></tr></thead><tbody>';
-  if (!list.length){
-    h3 += '<tr><td class="l muted" colspan="11" style="text-align:center;padding:22px 0">本期没有预警 🎉</td></tr>';
-  } else {
-    list.slice(0, 80).forEach(r => {
-      const cls = r.s === 'low' ? 'r-low' : 'r-high';
-      h3 += `<tr class="${cls}"><td class="l"><span class="badge na" style="background:#F4F6FA;color:#4A5568;border-color:#E6EAF2">${r.lv}</span></td>`
-          + `<td class="l">${r.dw}</td><td class="l">${r.ch}</td>`
-          + `<td class="l">${r.lv === '渠道' ? '<span class="muted">（渠道整体）</span>' : '<b>' + r.name + '</b>'}</td>`
-          + `<td>${fmtAmt(r.cost)}</td><td>${fmtInt(r.o['点击数'])}</td><td>${fmtInt(r.o['直接订单行'])}</td>`
-          + `<td>${r.roi === null ? '<span class="muted">—</span>' : fmtRoi(r.roi)}</td>`
-          + `<td class="muted">${r.base ? fmtRoi(r.base) : '—'}</td>`
-          + `<td>${alDevTxt(r.s, r.dev)}</td><td>${alBadge(r.s, r.dev)}</td></tr>`;
-    });
-    if (list.length > 80) h3 += `<tr><td class="l muted" colspan="11" style="text-align:center;padding:10px 0">仅显示前 80 行（共 ${list.length} 行，按花费降序）</td></tr>`;
-  }
-  document.getElementById('alJcTable').innerHTML = h3 + '</tbody>';
-
-  /* ---- 说明 ---- */
-  const dsc = document.getElementById('alDesc');
-  if (dsc) dsc.innerHTML = `口径：<b>成交</b>（投放进度报表），已排除「含追加」计划；日期 ${fmtDate(alFrom)}~${fmtDate(alTo)}。`
-    + `判定：花费 ≥ <b>¥${fmtInt(alMin)}</b> 才参与判定；ROI 低于基准×(1−${thr}%) 记 <span class="al-flag">▼偏低</span>、高于基准×(1+${thr}%) 记 ▲偏高。`
-    + `<b>渠道行</b>基准 = 该产品分类全渠道整体 ROI（看「分类里哪个渠道偏了」）；<b>产品行</b>基准 = 该产品分类在该渠道的整体 ROI（看「渠道里哪个产品偏了」）。`
-    + `产品行默认只在渠道内有产品级预警时展开，可勾「展开全部产品」看全量。`;
-}
-
-/* 本页控件绑定（只绑一次） */
-(function(){
-  const bind = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
-  bind('alFrom','change', e => { const v = fromDash(e.target.value); if (v){ alFrom = v; if (alFrom > alTo){ alTo = alFrom; e.target.parentNode.querySelector('#alTo').value = toDash(alTo);} markAlQuick(); renderAlert(); } });
-  bind('alTo','change',   e => { const v = fromDash(e.target.value); if (v){ alTo = v; if (alTo < alFrom){ alFrom = alTo; document.getElementById('alFrom').value = toDash(alFrom);} markAlQuick(); renderAlert(); } });
-  bind('alMetric','change', e => { alMetric = e.target.value; renderAlert(); });
-  bind('alThr','change',    e => { alThr = num(e.target.value); renderAlert(); });
-  bind('alMin','change',    e => { alMin = num(e.target.value); renderAlert(); });
-  bind('alOnlyWarn','change', e => { alOnlyWarn = e.target.checked; renderAlert(); });
-  bind('alExpandAll','change', () => renderAlert());
-  document.querySelectorAll('#alertPage .al-qr').forEach(b => b.addEventListener('click', () => {
-    const n = ({ d1:1, d3:3, d7:7, d15:15 })[b.dataset.alqr] || 7;
-    const i = Math.max(0, allDates.length - n);
-    alFrom = allDates[i] || alFrom; alTo = allDates[allDates.length-1] || alTo;
-    document.getElementById('alFrom').value = toDash(alFrom);
-    document.getElementById('alTo').value   = toDash(alTo);
-    if (document.getElementById('alOnlyWarn').checked === false) alOnlyWarn = false;
-    markAlQuick(); renderAlert();
-  }));
-  const chBar = document.getElementById('alChFilters');
-  if (chBar) chBar.addEventListener('change', e => {
-    const t = e.target; if (!t || !t.dataset.alch) return;
-    const c = decodeURIComponent(t.dataset.alch);
-    if (t.checked) alChSet.add(c); else alChSet.delete(c);
-    renderAlert();
-  });
-  /* 控件初值（页面默认隐藏；进入前先把日期框/渠道条铺好） */
-  const af = document.getElementById('alFrom'), at = document.getElementById('alTo');
-  if (af) af.value = toDash(alFrom);
-  if (at) at.value = toDash(alTo);
-  renderAlChFilters(); markAlQuick();
-})();
-
 /* ---- 页面切换时的指标集重置（2026-10-09）----
    日报/周报 = 成交维度；下单页 = 下单维度。两套指标互斥，
    故在「进入/离开 下单页」时把各筛选条重置为该页的默认勾选（其余筛选如日期/产品/渠道不受影响）。
@@ -5311,18 +4943,17 @@ function resetMetricSelForMode(mode){
   drawChannelCompare();   // 对比图指标可能已换（如 直接ROI → 下单ROI）
 }
 
-/* ---- sheet 切换：日报 <-> 周报 <-> 下单 <-> 竞品（日期状态独立保存，互不污染） ---- */
+/* ---- sheet 切换：成交 <-> 周报 <-> 下单 <-> 竞品（日期状态独立保存，互不污染） ---- */
 function setSheet(mode){
   if (mode === sheetMode) return;
   const prevDashOrd = dashOrd;                  /* 上一个**非竞品页**的口径（切换中不动它，见上方注释） */
   const isComp = (mode === 'comp');
-  const isAlert = (mode === 'alert');
-  if (sheetMode === 'day'){                     /* 离开日报 -> 存档日报日期 */
+  if (sheetMode === 'day'){                     /* 离开成交页 -> 存档日期 */
     savedDayDate.from = fDateFrom; savedDayDate.to = fDateTo;
     savedDayDate.cmpFrom = fCmpFrom; savedDayDate.cmpTo = fCmpTo;
   }
   sheetMode = mode;
-  if (!isComp && !isAlert) dashOrd = (mode === 'ord');
+  if (!isComp) dashOrd = (mode === 'ord');
   const isWeek = (mode === 'week');
   const bar = document.getElementById('sheetBar');
   if (bar) bar.querySelectorAll('.sh-tab').forEach(b => {
@@ -5330,17 +4961,14 @@ function setSheet(mode){
     b.classList.toggle('on', on);
     b.setAttribute('aria-selected', on ? 'true' : 'false');
   });
-  /* 「竞品」/「预警」页整块换：常规看板 DOM 与左侧筛选栏一起收起，只留对应整页 */
+  /* 「竞品」页整块换：常规看板 DOM 与左侧筛选栏一起收起，只留竞品整页 */
   const dp = document.getElementById('dashPages');
   const cp = document.getElementById('compPage');
-  const ap = document.getElementById('alertPage');
   const sb = document.querySelector('.sidebar');
-  if (dp) dp.hidden = isComp || isAlert;
+  if (dp) dp.hidden = isComp;
   if (cp) cp.hidden = !isComp;
-  if (ap) ap.hidden = !isAlert;
-  if (sb) sb.hidden = isComp || isAlert;
+  if (sb) sb.hidden = isComp;
   if (isComp){ renderComp(); return; }          /* 竞品数据与日期/渠道/产品筛选无关，直接返回 */
-  if (isAlert){ renderAlert(); return; }        /* 预警页自带日期/渠道筛选，与侧栏无关 */
   /* 「下单」页与日报共用自由日期区间（只有周报换成自然周选择） */
   document.getElementById('gDay').hidden     = isWeek;
   document.getElementById('gDayCmp').hidden  = isWeek;
