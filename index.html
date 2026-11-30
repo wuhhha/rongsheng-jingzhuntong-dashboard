@@ -314,6 +314,11 @@ footer{text-align:center;font-size:12px;color:var(--ink-3);padding-top:22px;flex
 .fs-btn:hover{background:var(--primary-soft);border-color:var(--primary);box-shadow:0 0 0 3px rgba(59,110,246,.14)}
 .fs-btn.active{background:var(--primary);border-color:var(--primary);color:#fff}
 .fs-btn.active::before{content:"\2715"}
+/* 分日表「按周」切换（2026-11-30）：点击后表格按自然周汇总，周行可展开每日 */
+.wk-btn{margin-left:10px;flex:none;padding:2px 11px;border:1px solid var(--line);border-radius:7px;
+  background:#fff;color:var(--ink-2);font-size:12px;font-family:inherit;cursor:pointer;line-height:1.7}
+.wk-btn:hover{border-color:var(--primary);color:var(--primary-ink);background:var(--primary-soft)}
+.wk-btn.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
 /* 表格一键复制按钮（2026-09-21）：在每个表格标题右侧，复制当期数据（不含对比日期） */
 .cp-btn{margin-left:12px;flex:none;display:inline-flex;align-items:center;gap:5px;cursor:pointer;
   padding:5px 11px;border:1px solid #DDE2EA;border-radius:var(--radius-sm);background:#FBFCFE;
@@ -751,7 +756,6 @@ footer{opacity:.9}
 <div class="layout">
   <nav class="sheetbar" id="sheetBar" role="tablist" aria-label="页面切换">
     <button type="button" class="sh-tab on" data-sheet="day" role="tab" aria-selected="true">成交</button>
-    <button type="button" class="sh-tab" data-sheet="week" role="tab" aria-selected="false">周报</button>
     <button type="button" class="sh-tab" data-sheet="ord" role="tab" aria-selected="false" title="下单维度：付费指标全部换成京准通「下单-*」口径">下单</button>
     <button type="button" class="sh-tab" data-sheet="comp" role="tab" aria-selected="false" title="竞品对比：商智离线报表，全部为脱敏区间口径，不可加总">竞品</button>
   </nav>
@@ -823,7 +827,7 @@ footer{opacity:.9}
 
     <div class="grid one">
       <div class="card" id="dayCard">
-        <h2>分日数据情况<span id="dayWinHint" style="font-weight:400;font-size:12px;color:#8892A4;margin-left:8px"></span><button class="fs-btn" data-fs="dayCard" style="margin-left:auto" title="全屏查看分日数据（一次看更多行）" aria-label="全屏">全屏</button></h2>
+        <h2>分日数据情况<span id="dayWinHint" style="font-weight:400;font-size:12px;color:#8892A4;margin-left:8px"></span><button type="button" class="wk-btn" id="dayWeekBtn" title="按自然周汇总；点周行展开该周每日">按周</button><button class="fs-btn" data-fs="dayCard" style="margin-left:auto" title="全屏查看分日数据（一次看更多行）" aria-label="全屏">全屏</button></h2>
         <div class="ch-filterbar" id="dayFilters"></div>
         <div class="tw ch-tw"><table id="dayTable"></table></div>
       </div>
@@ -973,7 +977,7 @@ footer{opacity:.9}
   </div>
 </div>
 
-<script src="core_a.js?v=7d9b567bb6"></script><script src="core_b.js?v=7d9b567bb6"></script>
+<script src="core_a.js?v=718157eaa2"></script><script src="core_b.js?v=718157eaa2"></script>
 <script>
 (async () => {
 /* ---- 数据解包 ----
@@ -1059,23 +1063,23 @@ try {
 window.DS = DS; window.Q = Q;
 /* 明细懒加载开关：build 侧替换为 null（全量内嵌）或 "detail.js?v=..."（分文件懒加载）。
    分文件时 facts_kw_detail / facts_aud_detail 不内嵌，首屏渲染后再拉取、回填并重渲染。 */
-const LAZY_DETAIL = "detail.js?v=da2061a016";
+const LAZY_DETAIL = "detail.js?v=91220f3b26";
 /* 历史明细分片（2026-10-05 瘦身）：近期明细在 detail.js，**更早的日期**在 detail_hist.js，
    仅当所选区间（或「调整建议」的近一月）早于已加载明细窗口时才按需拉取。
    拉取完成前**不渲染**偏小的假总计，改为显示「正在加载历史明细」——口径宁缺毋滥。 */
-const LAZY_HIST = "detail_hist.js?v=f014350e0c";
+const LAZY_HIST = "detail_hist.js?v=bcc8f31595";
 /* 同期包（2026-11-10）：2025 年同期行已从核心包拆出，只服务「对比日期 → 同比」。
    首屏不下；明细到货后空闲预取，用户点「同比」时若还没到则当场等它。
    null = 本地版（同期已全量内嵌）。 */
-const LAZY_YOY = "yoy.js?v=26937b283e";
+const LAZY_YOY = "yoy.js?v=661fb7b1ea";
 /* 人群事实表外置（2026-11-12 首屏瘦身）：facts_aud 从核心包拆出，单独落 facts_aud.js。
    动因：核心包 gzip 1218KB 里 1069KB(88%) 是 facts_aud（65216 行 = 日期×三级分类×简称×定位），
         而首屏 13 张 KPI、趋势图一行都不用 —— 它只服务「人群分类」维度表、
         「调整建议」面板和渠道下拉的枚举。拆出后核心包降到 ~150KB。
    策略：首屏渲染完成后空闲预取（与 detail.js 错峰），到货后重建 factsAud 并重绘；口径零变化。
    null = 本地版（全量内嵌）。 */
-const LAZY_AUD = "facts_aud.js?v=65f22e4179";
-const AUD_VER  = "3316bc3209bf";
+const LAZY_AUD = "facts_aud.js?v=c8fb3f1935";
+const AUD_VER  = "ba3ef7619bdb";
 /* 状态变量在此声明（而非文件末尾）：首屏 refreshTables 早于底部懒加载代码执行，
    若放在末尾会踩 let 的 TDZ，直接抛 ReferenceError 白屏。 */
 let audReady = !LAZY_AUD, audLoading = false, audFailed = false, audTried = 0;
@@ -1083,8 +1087,8 @@ let audReady = !LAZY_AUD, audLoading = false, audFailed = false, audTried = 0;
    用途：识别「CDN 半包 / 命中损坏缓存」这类**静默**失败——以往外层 catch(e){} 会把它吞掉，
    表现为「关键词明细 / 人群明细」两张表永久空白且无任何提示（2026-10-15 用户报障）。
    校验值不符（或解包抛错）→ 自动带 cache-buster 重试；重试仍失败才显示可点击重试的提示。 */
-const DETAIL_VER = "653f53e64887";
-const HIST_VER   = "61fb74506ce2";
+const DETAIL_VER = "417906cea0f4";
+const HIST_VER   = "a87918fba78f";
 let histReady = !LAZY_HIST, histLoading = false, histFailed = false, histTried = 0;
 /* 近期明细分片加载状态：detailFailed 用于「失败后给提示而不是永久空白」 */
 let detailLoading = false, detailFailed = false, detailTried = 0;
@@ -1306,7 +1310,7 @@ let factsKwD = [], factsAudD = [], detailReady = false;
    动因：明细表对比期原来也从 facts_kw_detail 取，而该表按设计不含 2025 行 →
         点「同比」后小字恒空（用户报「11 月份还是没有」）。
    来源：① 部署版 = yoy.js 懒加载包里的 facts_kw_detail_yoy（首屏不含，点同比/空闲预取到货）；
-        ② 本地单文件版 = DS 直读（"yoy.js?v=26937b283e"=null，全量内嵌）。
+        ② 本地单文件版 = DS 直读（"yoy.js?v=661fb7b1ea"=null，全量内嵌）。
    ⚠️ 只在「对比日期落在 2025」时启用，其余情况仍走 facts_kw_detail —— 当期口径零变化。 */
 let factsKwDYoy = [];
 function fillYoyDetail(dsrc){
@@ -1543,6 +1547,9 @@ const savedDayDate = { from:'', to:'', cmpFrom:'', cmpTo:'' };
    ⚠️ weekCalReady 置 false 时（WEEKS 尚未初始化，脚本前段的 try/首屏 applyAll 会跑到）
    任何周相关取值都走空分支 —— 避免 `const WEEKS` 的 TDZ ReferenceError。 */
 let fWeek = '', fWeekCmp = '';
+/* 分日表「按周」模式（2026-11-30 用户要求，替代原周报页签）：
+   开启后 dayTable 按自然周汇总、周行可展开每日；默认取最近 8 周。 */
+let dayWeekMode = false;
 let weekCalReady = false;
 /* 周报「分日数据情况」表：当前展开的周（周一集合）+ 排序键方向（沿用 daySortKey/daySortDir） */
 const wkOpen = new Set();
@@ -1713,6 +1720,7 @@ function bAgg(rows, dates, filter){
   }
   t.cpc = t.click ? t.cost/t.click : null;
   t.roi = t.cost ? t.amount/t.cost : null;
+  t.cvr = t.click ? t.order/t.click*100 : null;   // 直接CVR = 直接订单行 / 点击数
   return t;
 }
 const bChg  = (a,b) => (b ? (a/b - 1)*100 : null);       // 等长窗口，总量环比即日均环比
@@ -1724,12 +1732,11 @@ const bRate = v => (v===null||v===undefined||!isFinite(v)) ? '—' : fmtPct1(v);
 const bPoint = v => (v===null||v===undefined||!isFinite(v)) ? '—' : ((v>0?'+':'')+v.toFixed(2)+'个百分点');
 const bMed = arr => { const a = arr.slice().sort((x,y)=>x-y); return a.length ? a[Math.floor(a.length/2)] : 0; };
 
-/* ① 整体投放 + 店铺 GMV + 整体成交转化率（数字精简：只留趋势与关键结论） */
+/* ① 整体：店铺GMV / 成交转化率 vs 直接ROI / 直接CVR 的背离判断 */
 function briefOverall(){
   const W=BRIEF_WINDOWS, base=r=>inApp(r);
   const a7=bAgg(factsMain,W.w7,base), p7=bAgg(factsMain,W.p7,base);
   const a3=bAgg(factsMain,W.w3,base), p3=bAgg(factsMain,W.p3,base);
-  const c7=bChg(a7.cost,p7.cost), c3=bChg(a3.cost,p3.cost);
   const gmv=ds=>{let s=0;ds.forEach(d=>{s+=num(storeGmvMap.get(d));});return s;};
   const g7=gmv(W.w7),gp7=gmv(W.p7),g3=gmv(W.w3),gp3=gmv(W.p3);
   const gc7=bChg(g7,gp7),gc3=bChg(g3,gp3);
@@ -1738,16 +1745,21 @@ function briefOverall(){
     return flow?sale/flow*100:null;};
   const v7=cvr(W.w7),vp7=cvr(W.p7),v3=cvr(W.w3),vp3=cvr(W.p3);
   const d7=(v7!==null&&vp7!==null)?v7-vp7:null, d3=(v3!==null&&vp3!==null)?v3-vp3:null;
-  const down=c=>c!==null&&c<-0.5;
-  let lead=`近7天日均花费 ${bAmt(a7.cost/7)}（环比 ${bPct(c7)}）、近3天 ${bAmt(a3.cost/3)}（${bPct(c3)}），`;
-  lead+=down(c7)&&down(c3)?'投放持续收缩。':(down(c7)||down(c3))?'投放节奏有波动，尚未持续收缩。':'投放未见收缩。';
-  lead+=` 直接ROI 近7天 ${bRoi(a7.roi)}、近3天 ${bRoi(a3.roi)}。`;
-  lead+=` 店铺GMV 日均环比 ${bPct(gc7)} / ${bPct(gc3)}，整体成交转化率 ${bRate(v7)} / ${bRate(v3)}（环比 ${bPoint(d7)} / ${bPoint(d3)}）。`;
-  if(down(c7)&&down(c3)&&down(gc7)&&down(gc3)&&d7!==null&&d3!==null&&d7<0&&d3<0)
-    lead+=' 投放、成交与转化同步走弱，建议稳住核心单品预算。';
-  else if(down(c7)&&down(c3)&&!down(gc7))
-    lead+=' 投放收缩但店铺成交未下滑，建议集中预算到高ROI单品。';
-  else lead+=' 整体运行平稳，暂无需要立即干预的连续恶化。';
+  const roi7=bChg(a7.roi,p7.roi), roi3=bChg(a3.roi,p3.roi);
+  const cvr7=bChg(a7.cvr,p7.cvr), cvr3=bChg(a3.cvr,p3.cvr);
+
+  let lead=`店铺整体GMV 近7天日均 ${bAmt(g7/7)}（环比 ${bPct(gc7)}）、近3天 ${bAmt(g3/3)}（${bPct(gc3)}）；`
+    + `整体成交转化率 ${bRate(v7)}（${bPoint(d7)}）、${bRate(v3)}（${bPoint(d3)}）。`;
+  lead+=` 同期直接ROI ${bRoi(a7.roi)}（近7天 ${bPct(roi7)}、近3天 ${bPct(roi3)}）、`
+    + `直接CVR ${bRate(a7.cvr)}（近7天 ${bPct(cvr7)}、近3天 ${bPct(cvr3)}）。`;
+
+  const scaleUp=((gc7!==null&&gc7>0)||(gc3!==null&&gc3>0))&&((d7!==null&&d7>0)||(d3!==null&&d3>0));
+  const effDn=(roi7!==null&&roi7<-0.5&&roi3!==null&&roi3<-0.5)
+           || (cvr7!==null&&cvr7<-0.5&&cvr3!==null&&cvr3<-0.5);
+  if(scaleUp&&effDn) lead+=' 规模在涨但直接ROI/直接CVR同步走弱，属于「增收不增利」，建议控量提质、优先砍低效流量。';
+  else if(scaleUp&&!effDn) lead+=' 规模与效率同向向好，可继续稳步放量。';
+  else if(effDn) lead+=' 规模未见增长而效率走弱，建议先排查出价与人群结构，再谈放量。';
+  else lead+=' 规模与效率均在合理区间，暂无需要立即干预的信号。';
   return {lead, rows:[]};
 }
 
@@ -1783,47 +1795,58 @@ function briefProductAgg(){
   return out;
 }
 
-/* ② 单品罗列：只列需要调整的，原因说明对比对象 */
+/* ② 产品费用调整：按「大冰象 → 方糖2.0 → 战神 → 日销」看系列整体，再给单品调整 */
 function briefProducts(){
   const all=briefProductAgg();
+  /* 每个简称归属「花费最大」的定位，避免一个简称跨多个定位重复出现 */
+  const dwCost=new Map();
+  for(const r of factsMain){
+    if(!inApp(r)) continue;
+    const jc=String(r['简称']??'').trim(), dw=String(r['产品定位']??'').trim();
+    if(!jc||!dw||jc==='-'||jc==='未匹配'||dw==='-'||dw==='未匹配') continue;
+    if(!briefJcIn(jc)) continue;
+    const k=jc+'\u0001'+dw;
+    dwCost.set(k,(dwCost.get(k)||0)+num(r['花费']));
+  }
+  const jcDw=new Map();
+  dwCost.forEach((c,k)=>{ const p=k.split('\u0001'); const cur=jcDw.get(p[0]);
+    if(!cur||c>cur.c) jcDw.set(p[0],{dw:p[1],c}); });
+
   const GROUPS=[
-    ['603十字白','603十字灰'],['机皇510白','机皇510灰'],['510白','510灰'],
-    ['505白(2.0)','505灰(2.0)'],['556灰','556白'],['609','557'],['550','467','小冰熊512']
+    {name:'大冰象', dws:['大冰象系列']},
+    {name:'方糖2.0', dws:['方糖2.0','方糖系列']},
+    {name:'战神', dws:['战神系列']},
+    {name:'日销', dws:['日销','中腰日销','入口日销']}
   ];
-  const groupOf=jc=>GROUPS.find(g=>g.indexOf(jc)>=0);
-  const cand=[];
-  all.forEach((m,jc)=>{
-    if(m.w7.cost<500) return;
-    const peers=groupOf(jc)
-      ? groupOf(jc).filter(x=>x!==jc).map(x=>({jc:x,m:all.get(x)})).filter(x=>x.m&&x.m.w7.cost>0)
-      : [];
-    const c7=bChg(m.w7.cpc,m.p7.cpc),c3=bChg(m.w3.cpc,m.p3.cpc);
-    const r7=bChg(m.w7.roi,m.p7.roi),r3=bChg(m.w3.roi,m.p3.roi);
-    const cpcUp=c7!==null&&c3!==null&&c7>0.5&&c3>0.5;
-    const roiDn=r7!==null&&r3!==null&&r7<-0.5&&r3<-0.5;
-    let text='';
-    if(cpcUp||roiDn){
-      const peer=peers.slice().sort((a,b)=>(b.m.w7.roi||0)-(a.m.w7.roi||0))[0];
-      text=(cpcUp?'CPC 连续上涨':'ROI 连续下行')
-        + (peer?`，对比 ${peer.jc}（ROI ${bRoi(peer.m.w7.roi)}、CPC ${bCpc(peer.m.w7.cpc)}），本品性价比偏弱`:'')
-        + '，建议收紧出价、复核人群包。';
-    }else if(peers.length){
-      const bestRoi=peers.slice().sort((a,b)=>(b.m.w7.roi||0)-(a.m.w7.roi||0))[0];
-      const minCost=peers.slice().sort((a,b)=>a.m.w7.cost-b.m.w7.cost)[0];
-      const roi=m.w7.roi||0;
-      if(bestRoi && roi>(bestRoi.m.w7.roi||0)*1.15 && m.w7.cost<=bestRoi.m.w7.cost){
-        const shift=Math.max(0,bestRoi.m.w7.cost-m.w7.cost)*0.2;
-        text=`对比 ${bestRoi.jc}（花费 ${bAmt(bestRoi.m.w7.cost)}、ROI ${bRoi(bestRoi.m.w7.roi)}），本品 ROI 更高且花费更少，建议由对方调剂约 ${bAmt(shift)} 至本品。`;
-      }else if(minCost && roi<(minCost.m.w7.roi||0)*0.85 && m.w7.cost>minCost.m.w7.cost){
-        const shift=Math.max(0,m.w7.cost-minCost.m.w7.cost)*0.2;
-        text=`对比 ${minCost.jc}（花费 ${bAmt(minCost.m.w7.cost)}、ROI ${bRoi(minCost.m.w7.roi)}），本品花费更高而 ROI 偏低，建议调出约 ${bAmt(shift)} 至对方。`;
-      }
+  const rows=GROUPS.map(g=>{
+    const items=[...jcDw.entries()]
+      .filter(([jc,v])=>g.dws.indexOf(v.dw)>=0 && all.get(jc) && all.get(jc).w7.cost>0)
+      .map(([jc])=>({jc,m:all.get(jc)}));
+    if(!items.length) return {name:g.name, text:'本期无在投单品。'};
+    const cost=items.reduce((t,x)=>t+x.m.w7.cost,0);
+    const amount=items.reduce((t,x)=>t+x.m.w7.amount,0);
+    const roi=cost?amount/cost:null;
+    const down=[], up=[];
+    items.forEach(x=>{
+      const r7=bChg(x.m.w7.roi,x.m.p7.roi), r3=bChg(x.m.w3.roi,x.m.p3.roi);
+      const c7=bChg(x.m.w7.cpc,x.m.p7.cpc), c3=bChg(x.m.w3.cpc,x.m.p3.cpc);
+      const bad=(r7!==null&&r3!==null&&r7<-0.5&&r3<-0.5)||(c7!==null&&c3!==null&&c7>0.5&&c3>0.5);
+      if(bad) down.push(x.jc);
+      else if(roi && (x.m.w7.roi||0)>roi*1.25 && x.m.w7.cost<cost/items.length) up.push(x.jc);
+    });
+    let text=`整体 ROI ${bRoi(roi)}、花费 ${bAmt(cost)}`;
+    if(!down.length && !up.length){ text+='，单品效率均衡，本期无需调整。'; }
+    else{
+      text+='；';
+      if(down.length) text+=`${down.join('、')} ROI 连降或 CPC 连涨，建议统一收紧出价、复核人群`;
+      if(down.length&&up.length) text+='；';
+      if(up.length) text+=`${up.join('、')} 效率高于系列均值且花费不重，可承接调剂预算`;
+      text+='。';
     }
-    if(text) cand.push({name:jc,text,cost:m.w7.cost});
+    return {name:g.name, text};
   });
-  cand.sort((a,b)=>b.cost-a.cost);
-  const lead=cand.length?`以下 ${cand.length} 个单品建议调整：`:'本期未发现需要重点调整的单品。';
-  return {lead,rows:cand.map(x=>({name:x.name,text:x.text}))};
+  const lead='按产品定位看，各系列整体情况与单品调整方向如下：';
+  return {lead, rows};
 }
 
 /* ③ 渠道 × 单品 聚合（排除站外） */
@@ -1856,34 +1879,27 @@ function briefChannels(){
   const prod=briefProductAgg(), chAgg=briefChannelAgg();
   const top=[...prod.entries()].filter(([jc,m])=>m.w7.cost>=2000)
     .sort((a,b)=>b[1].w7.cost-a[1].w7.cost).slice(0,5);
-  const rows=[];
-  top.forEach(([jc])=>{
-    const f=chAgg.get(jc+'\u0001快车');
-    let fText='';
-    if(f){
-      const cf=bChg(f.w7.cost,f.p7.cost), rf=bChg(f.w7.roi,f.p7.roi);
-      const kf=bChg(f.w7.click?f.w7.cost/f.w7.click:null, f.p7.click?f.p7.cost/f.p7.click:null);
-      const weak=rf!==null&&rf<-0.5;
-      fText=`快车 近7天花费环比 ${bPct(cf)}、ROI ${bPct(rf)}、CPC ${bPct(kf)}`
-        + (weak?'，投产走弱，保持投入节奏并优化人群与出价。':'，投产稳定，继续加大投入。');
-    }
-    const others=['购物触点','京速推','全站智能'].map(ch=>({ch,v:chAgg.get(jc+'\u0001'+ch)}))
+  const CH=['快车','购物触点','京速推','全站智能'];
+  const rows=top.map(([jc])=>{
+    const list=CH.map(ch=>({ch,v:chAgg.get(jc+'\u0001'+ch)}))
       .filter(x=>x.v&&x.v.w7.cost>50)
-      .map(x=>({ch:x.ch,cost:x.v.w7.cost,cpc:x.v.w7.click?x.v.w7.cost/x.v.w7.click:null,
-                roi:x.v.w7.cost?x.v.w7.amount/x.v.w7.cost:null}));
-    let oText='';
-    if(others.length>=2){
-      const roiM=bMed(others.map(x=>x.roi||0)), cpcM=bMed(others.map(x=>x.cpc||Infinity)), costM=bMed(others.map(x=>x.cost));
-      const good=others.filter(x=>(x.roi||0)>roiM&&(x.cpc||Infinity)<=cpcM&&x.cost<=costM);
-      if(good.length) oText=`${good.map(x=>x.ch).join('、')} 花费少、CPC 低、ROI 高，可加大预算`;
-      const t=others.find(x=>x.ch==='购物触点'), z=others.find(x=>x.ch==='全站智能');
-      if(t&&z&&t.roi>z.roi) oText+=`；触点 ROI（${bRoi(t.roi)}）高于智能（${bRoi(z.roi)}），可将智能预算向触点倾斜`;
-      if(oText) oText+='。';
+      .map(x=>({ch:x.ch,cost:x.v.w7.cost,costChg:bChg(x.v.w7.cost,x.v.p7.cost),
+                roi:x.v.w7.roi,cpc:x.v.w7.cpc}));
+    if(list.length<2) return null;
+    const f=list.find(x=>x.ch==='快车');
+    const others=list.filter(x=>x.ch!=='快车'&&x.costChg!==null)
+      .sort((a,b)=>b.costChg-a.costChg);
+    let text='';
+    if(f) text+=`快车花费环比 ${bPct(f.costChg)}、ROI ${bRoi(f.roi)}、CPC ${bCpc(f.cpc)}；`;
+    const fast=others[0];
+    if(fast && f && fast.costChg>(f.costChg||0)+2){
+      text+=`${fast.ch} 环比 ${bPct(fast.costChg)} 涨幅更大（ROI ${bRoi(fast.roi)}、CPC ${bCpc(fast.cpc)}），建议优先加投 ${fast.ch}，快车保持现有节奏。`;
+    }else if(fast){
+      text+=`其他渠道涨幅均未超过快车（最高 ${fast.ch} ${bPct(fast.costChg)}），维持快车为主的投放结构。`;
     }
-    const text=[fText,oText].filter(Boolean).join(' ');
-    if(text) rows.push({name:jc,text});
-  });
-  const lead='快车按自身环比给出加投建议，其余仅比较触点、京速推、全站智能。';
+    return text?{name:jc,text}:null;
+  }).filter(Boolean);
+  const lead='快车与其他渠道按花费环比涨幅比较，涨幅更大的给加投建议。';
   return {lead,rows};
 }
 
@@ -1938,8 +1954,7 @@ function briefDimFocus(title, agg, classMap, nameOf, focusTypes, minCost){
   const rowsOut=items.map(w=>{
     const peer=peerPool.filter(x=>x.name!==w.name && (x.roi||0)<(w.roi||0))
       .sort((a,b)=>(b.roi||0)-(a.roi||0))[0];
-    return {name:w.name, text:`花费 ${bAmt(w.cost)}、CPC ${bCpc(w.cpc)}、ROI ${bRoi(w.roi)}`
-      + (peer?`，优于 ${peer.name}（ROI ${bRoi(peer.roi)}）`:'') + '，可优先提量。'};
+    return {name:w.name, text:(peer?`效果优于 ${peer.name}，`:'效果好于同类多数，')+'可优先提量。'};
   });
   if(!rowsOut.length) lead+=` ${best.t} 下暂无足够花费的单项，建议先小额测试。`;
   return {lead,rows:rowsOut};
@@ -1957,7 +1972,7 @@ function briefAudiences(){
 /* 五段式调整建议渲染（无辅助小字） */
 function renderAdviceHTML(){
   if(!detailReady) return `<div class="brief"><div class="brief-loading">明细数据加载中…加载完成后自动生成调整建议。</div></div>`;
-  const TITLES=['整体投放与店铺表现','单品调整','渠道调整','关键词调整','人群调整'];
+  const TITLES=['整体投放与店铺表现','产品费用调整','渠道调整','关键词调整','人群调整'];
   const PARAS=[briefOverall(),briefProducts(),briefChannels(),briefKeywords(),briefAudiences()];
   return `<div class="brief">`
     + PARAS.map((p,i)=>`<div class="brief-para"><h3>${i+1}、${TITLES[i]}</h3>`
@@ -2913,7 +2928,7 @@ function pvByDate(from, to){
    penOf / rateDenOf / opsSum 一律按 o.days 汇总，因此两种行共用同一套取值逻辑。 */
 function renderDayTable(){
   const wks = reportWeeks();
-  const useWeek = (sheetMode === 'week') && wks.length > 0;
+  const useWeek = dayWeekMode && wks.length > 0;
   const winFrom = useWeek ? wks[0] : fDateFrom;
   const winTo   = useWeek ? addDays(wks[wks.length-1], 6) : fDateTo;
   /* 卡片标题右侧标出本表窗口（周报态才有；2026-10-26 起窗口 = 对比周~自然周，随侧栏变化，
@@ -2925,9 +2940,9 @@ function renderDayTable(){
       const w0 = wks[0], w1 = wks[wks.length-1];
       hintEl.textContent = (w0 === w1)
         ? `自然周 ${weekLabel(w0)}`
-        : ((fWeek && w1 === fWeek)
-            ? `对比周 ${weekLabel(w0)} + 自然周 ${weekLabel(w1)}${wks.length > 2 ? ` · 共 ${wks.length} 周` : ''}`
-            : `窗口 ${weekLabel(w0)} ~ ${weekLabel(w1)} · 共 ${wks.length} 周`);  /* 对比周晚于自然周（反序）时fallback */
+        : (wks.length === 2 && fWeek && w1 === fWeek
+            ? `对比周 ${weekLabel(w0)} + 自然周 ${weekLabel(w1)}`
+            : `窗口 ${weekLabel(w0)} ~ ${weekLabel(w1)} · 共 ${wks.length} 周`);
     }
   }
   const rows = jcDw(factsMain).filter(r=> r['日期'] >= winFrom && r['日期'] <= winTo);
@@ -4609,6 +4624,8 @@ weekCalReady = true;
    · 两侧都空（首屏脚本尚未初始化周历）→ 退回落点周 anchorWeek()。 */
 function reportWeeks(){
   if (!weekCalReady || !WEEKS.length) return [];
+  /* 分日表「按周」模式 → 固定最近 8 个自然周（周报页签已下线，fWeek/fWeekCmp 不再有 UI 入口） */
+  if (dayWeekMode) return WEEKS.slice(Math.max(0, WEEKS.length - 8));
   let a = fWeekCmp || fWeek || anchorWeek();
   let b = fWeek    || fWeekCmp || anchorWeek();
   if (a > b){ const t = a; a = b; b = t; }
@@ -5131,7 +5148,6 @@ function setSheet(mode){
   }
   sheetMode = mode;
   if (!isComp) dashOrd = (mode === 'ord');
-  const isWeek = (mode === 'week');
   const bar = document.getElementById('sheetBar');
   if (bar) bar.querySelectorAll('.sh-tab').forEach(b => {
     const on = b.dataset.sheet === mode;
@@ -5146,22 +5162,16 @@ function setSheet(mode){
   if (cp) cp.hidden = !isComp;
   if (sb) sb.hidden = isComp;
   if (isComp){ renderComp(); return; }          /* 竞品数据与日期/渠道/产品筛选无关，直接返回 */
-  /* 「下单」页与日报共用自由日期区间（只有周报换成自然周选择） */
-  document.getElementById('gDay').hidden     = isWeek;
-  document.getElementById('gDayCmp').hidden  = isWeek;
-  document.getElementById('gWeek').hidden    = !isWeek;
-  document.getElementById('gWeekCmp').hidden = !isWeek;
-  if (isWeek){
-    renderWeekBtns(); markWeekQuick(matchWeekQuick()); applyWeekRange();
-  } else {
-    if (savedDayDate.from){
-      fDateFrom = savedDayDate.from; fDateTo = savedDayDate.to;
-      fCmpFrom = savedDayDate.cmpFrom; fCmpTo = savedDayDate.cmpTo;
-    }
-    setDateInput('fDateFrom', fDateFrom); setDateInput('fDateTo', fDateTo);
-    setDateInput('fCmpFrom', fCmpFrom);   setDateInput('fCmpTo', fCmpTo);
-    markQuick(matchQuick());
+  /* 「下单」页与「成交」页共用自由日期区间（周报页签 2026-11-30 已下线，改由分日表「按周」切换） */
+  document.getElementById('gDay').hidden     = false;
+  document.getElementById('gDayCmp').hidden  = false;
+  if (savedDayDate.from){
+    fDateFrom = savedDayDate.from; fDateTo = savedDayDate.to;
+    fCmpFrom = savedDayDate.cmpFrom; fCmpTo = savedDayDate.cmpTo;
   }
+  setDateInput('fDateFrom', fDateFrom); setDateInput('fDateTo', fDateTo);
+  setDateInput('fCmpFrom', fCmpFrom);   setDateInput('fCmpTo', fCmpTo);
+  markQuick(matchQuick());
   /* 付费口径变化（成交 <-> 下单）时重置该页的指标勾选（跨「竞品」页往返也正确） */
   if (prevDashOrd !== (mode === 'ord')) resetMetricSelForMode(mode);
   applyAll();
@@ -5169,6 +5179,15 @@ function setSheet(mode){
 const sheetBar = document.getElementById('sheetBar');
 if (sheetBar) sheetBar.querySelectorAll('.sh-tab').forEach(b =>
   b.addEventListener('click', () => setSheet(b.dataset.sheet)));
+
+/* 分日表「按周」切换：只换本表呈现（按自然周汇总 + 周行展开每日），不影响侧栏日期 */
+const dayWeekBtn = document.getElementById('dayWeekBtn');
+if (dayWeekBtn) dayWeekBtn.addEventListener('click', () => {
+  dayWeekMode = !dayWeekMode;
+  dayWeekBtn.classList.toggle('on', dayWeekMode);
+  dayWeekBtn.textContent = dayWeekMode ? '按日' : '按周';
+  renderDayTable();
+});
 
 bindDate('fDateFrom', v=>{ fDateFrom=v; if(fDateFrom>fDateTo){ fDateTo=fDateFrom; setDateInput('fDateTo',fDateTo);} markQuick(matchQuick()); });
 bindDate('fDateTo',   v=>{ fDateTo=v;   if(fDateTo<fDateFrom){ fDateFrom=fDateTo; setDateInput('fDateFrom',fDateFrom);} markQuick(matchQuick()); });
@@ -5201,18 +5220,11 @@ document.getElementById('zwModal').addEventListener('click', e=>{ if (e.target.i
 document.addEventListener('keydown', e=>{ if (e.key === 'Escape' && !document.getElementById('zwModal').hasAttribute('hidden')) closeZwDetail(); });
 
 document.getElementById('fReset').addEventListener('click', ()=>{
-  if (sheetMode === 'week'){                 /* 周报：日期回到「锚点所在自然周」，对比 = 上一周 */
-    const i = Math.max(0, WEEKS.indexOf(anchorWeek()));
-    fWeek = WEEKS[i] || '';
-    fWeekCmp = wkClamp(i-1) || '';
-    renderWeekBtns(); markWeekQuick(matchWeekQuick()); applyWeekRange();
-  } else {
-    fDateFrom = allDates[allDates.length-1]; fDateTo = allDates[allDates.length-1];
-    fCmpFrom  = allDates.length>1 ? allDates[allDates.length-2] : allDates[0]; fCmpTo = fCmpFrom;
-    setDateInput('fDateFrom', fDateFrom); setDateInput('fDateTo', fDateTo);
-    setDateInput('fCmpFrom', fCmpFrom);   setDateInput('fCmpTo', fCmpTo);
-    markQuick(matchQuick());
-  }
+  fDateFrom = allDates[allDates.length-1]; fDateTo = allDates[allDates.length-1];
+  fCmpFrom  = allDates.length>1 ? allDates[allDates.length-2] : allDates[0]; fCmpTo = fCmpFrom;
+  setDateInput('fDateFrom', fDateFrom); setDateInput('fDateTo', fDateTo);
+  setDateInput('fCmpFrom', fCmpFrom);   setDateInput('fCmpTo', fCmpTo);
+  markQuick(matchQuick());
   fJcSet.clear(); fDwSet.clear(); fChSel = []; fAccSel = [];
   kwTypeSel = new Set(); kwTypeInit = false;   // 关键词类型列筛选 → 回到默认全选
   drillKwType = null; drillAudClass = null; drillAudL2 = null; drillAudL1 = null;
