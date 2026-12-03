@@ -127,6 +127,8 @@ border-radius:10px;padding:8px 12px;position:relative;z-index:1;line-height:1.5}
 .adv-blk h4 i{flex:0 0 auto;font-style:normal;font-size:11px;font-weight:800;color:var(--ink-3);
   background:var(--line-2);border-radius:5px;padding:1px 6px;margin-top:1px}
 .adv-blk p{font-size:12.5px;line-height:1.85;color:var(--ink-2);margin:0 0 7px}
+.adv-blk .adv-note{font-size:11.5px;line-height:1.75;color:var(--ink-3);margin:8px 0 0;
+  padding:7px 11px;background:var(--line-2);border-left:3px solid #C9D2DF;border-radius:0 8px 8px 0}
 .brief-loading{font-size:13px;color:var(--ink-3);padding:26px 12px;text-align:center}
 .brief-copy{border:1px solid #C9DCFC;background:#EEF4FF;color:#1E50D6;border-radius:8px;
   padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;margin-right:10px}
@@ -1001,7 +1003,7 @@ footer{opacity:.9}
   </div>
 </div>
 
-<script src="core_a.js?v=b706591a58"></script><script src="core_b.js?v=b706591a58"></script>
+<script src="core_a.js?v=aba31bac81"></script><script src="core_b.js?v=aba31bac81"></script>
 <script>
 (async () => {
 /* ---- 数据解包 ----
@@ -1087,23 +1089,23 @@ try {
 window.DS = DS; window.Q = Q;
 /* 明细懒加载开关：build 侧替换为 null（全量内嵌）或 "detail.js?v=..."（分文件懒加载）。
    分文件时 facts_kw_detail / facts_aud_detail 不内嵌，首屏渲染后再拉取、回填并重渲染。 */
-const LAZY_DETAIL = "detail.js?v=58834f2388";
+const LAZY_DETAIL = "detail.js?v=d79193495c";
 /* 历史明细分片（2026-10-05 瘦身）：近期明细在 detail.js，**更早的日期**在 detail_hist.js，
    仅当所选区间（或「调整建议」的近一月）早于已加载明细窗口时才按需拉取。
    拉取完成前**不渲染**偏小的假总计，改为显示「正在加载历史明细」——口径宁缺毋滥。 */
-const LAZY_HIST = "detail_hist.js?v=1ffc8dc531";
+const LAZY_HIST = "detail_hist.js?v=0b8c4308bf";
 /* 同期包（2026-11-10）：2025 年同期行已从核心包拆出，只服务「对比日期 → 同比」。
    首屏不下；明细到货后空闲预取，用户点「同比」时若还没到则当场等它。
    null = 本地版（同期已全量内嵌）。 */
-const LAZY_YOY = "yoy.js?v=5db57f3dd9";
+const LAZY_YOY = "yoy.js?v=02fbb67ee3";
 /* 人群事实表外置（2026-11-12 首屏瘦身）：facts_aud 从核心包拆出，单独落 facts_aud.js。
    动因：核心包 gzip 1218KB 里 1069KB(88%) 是 facts_aud（65216 行 = 日期×三级分类×简称×定位），
         而首屏 13 张 KPI、趋势图一行都不用 —— 它只服务「人群分类」维度表、
         「调整建议」面板和渠道下拉的枚举。拆出后核心包降到 ~150KB。
    策略：首屏渲染完成后空闲预取（与 detail.js 错峰），到货后重建 factsAud 并重绘；口径零变化。
    null = 本地版（全量内嵌）。 */
-const LAZY_AUD = "facts_aud.js?v=05bc4e277e";
-const AUD_VER  = "441c3bf53e52";
+const LAZY_AUD = "facts_aud.js?v=4cfeb60718";
+const AUD_VER  = "248b978b47e5";
 /* 状态变量在此声明（而非文件末尾）：首屏 refreshTables 早于底部懒加载代码执行，
    若放在末尾会踩 let 的 TDZ，直接抛 ReferenceError 白屏。 */
 let audReady = !LAZY_AUD, audLoading = false, audFailed = false, audTried = 0;
@@ -1111,8 +1113,8 @@ let audReady = !LAZY_AUD, audLoading = false, audFailed = false, audTried = 0;
    用途：识别「CDN 半包 / 命中损坏缓存」这类**静默**失败——以往外层 catch(e){} 会把它吞掉，
    表现为「关键词明细 / 人群明细」两张表永久空白且无任何提示（2026-10-15 用户报障）。
    校验值不符（或解包抛错）→ 自动带 cache-buster 重试；重试仍失败才显示可点击重试的提示。 */
-const DETAIL_VER = "d363b4e60757";
-const HIST_VER   = "4f83d89f97a5";
+const DETAIL_VER = "afde4da0cb4b";
+const HIST_VER   = "bb35c6543d35";
 let histReady = !LAZY_HIST, histLoading = false, histFailed = false, histTried = 0;
 /* 近期明细分片加载状态：detailFailed 用于「失败后给提示而不是永久空白」 */
 let detailLoading = false, detailFailed = false, detailTried = 0;
@@ -1341,7 +1343,7 @@ let factsKwD = [], factsAudD = [], detailReady = false;
    动因：明细表对比期原来也从 facts_kw_detail 取，而该表按设计不含 2025 行 →
         点「同比」后小字恒空（用户报「11 月份还是没有」）。
    来源：① 部署版 = yoy.js 懒加载包里的 facts_kw_detail_yoy（首屏不含，点同比/空闲预取到货）；
-        ② 本地单文件版 = DS 直读（"yoy.js?v=5db57f3dd9"=null，全量内嵌）。
+        ② 本地单文件版 = DS 直读（"yoy.js?v=02fbb67ee3"=null，全量内嵌）。
    ⚠️ 只在「对比日期落在 2025」时启用，其余情况仍走 facts_kw_detail —— 当期口径零变化。 */
 let factsKwDYoy = [];
 function fillYoyDetail(dsrc){
@@ -1900,6 +1902,12 @@ function advBuildCtx(){
   const prodAgg = advAgg(prodRows, r => String(r['简称']??'').trim());
   const chAgg   = advAgg(prodRows, r => String(r['简称']??'').trim()+'\u0001'+String(r['渠道']??'').trim());
   const dwAgg   = advAgg(prodRows, r => advDwGroup(String(r['产品定位']??'').trim()));
+  /* 简称 -> 系列（P0-2 ROI 归因要按系列把多个单品的分类合并起来） */
+  const jcDw = new Map();
+  prodRows.forEach(r => {
+    const jc = String(r['简称']??'').trim();
+    if(jc && !jcDw.has(jc)) jcDw.set(jc, advDwGroup(String(r['产品定位']??'').trim()));
+  });
 
   const prodsRanked = [...prodAgg.entries()].filter(([,v]) => v.w7.cost > 0)
     .sort((a,b) => b[1].w7.cost - a[1].w7.cost);
@@ -1927,8 +1935,9 @@ function advBuildCtx(){
   const kwProd = advItemProd(kwByProd);
   const audProd = advItemProd(audByProd);
 
-  return {W, mainRows, prodRows, total, prodAgg, chAgg, dwAgg, prodsRanked, topProds,
-          kw, kwByProd, aud, audByProd, kwPC, audPC, kwProd, audProd};
+  return {W, mainRows, prodRows, total, prodAgg, chAgg, dwAgg, jcDw, prodsRanked, topProds,
+          kw, kwByProd, aud, audByProd, kwPC, audPC, kwProd, audProd,
+          kwRows, audRows};
 }
 
 /* ①-1 账户整体 ROI 连续环比 */
@@ -1980,6 +1989,59 @@ function advAccTrend(ctx){
   return {h:'账户整体 ROI 连续环比 → 整体费用是否调整', lead, rows:[], keep:true};
 }
 
+/* ROI 变动归因（P0-2 专用）：把 ROI 变动按「分类」拆开，
+   贡献 = 本期花费占比×本期ROI − 上期花费占比×上期ROI，各项相加正好等于 ROI 总变动，
+   所以「贡献最大的分类」就是真正把 ROI 拉起来的那一类。
+   ⚠️ 分类只取 clsOfRow 返回的第一个：人群同时挂 一级/二级/三级，三层一起加会重复计数。 */
+function advRoiAttrib(rows, jcs, clsOfRow){
+  const W = BRIEF_WINDOWS, s7 = new Set(W.w7), sp = new Set(W.p7);
+  const acc = new Map(), T = {c7:0, a7:0, cp:0, ap:0};
+  for(const r of rows){
+    const d = r['日期'], i7 = s7.has(d), ip = sp.has(d);
+    if(!i7 && !ip) continue;
+    if(!jcs.has(String(r['简称']??'').trim())) continue;
+    const cls = clsOfRow(r);
+    if(!cls || cls==='-' || cls==='未匹配') continue;
+    const c = num(r['花费']), a = num(r['直接订单金额']);
+    let o = acc.get(cls); if(!o){ o = {c7:0, a7:0, cp:0, ap:0}; acc.set(cls, o); }
+    if(i7){ o.c7 += c; o.a7 += a; T.c7 += c; T.a7 += a; }
+    if(ip){ o.cp += c; o.ap += a; T.cp += c; T.ap += a; }
+  }
+  const out = [];
+  if(!(T.c7 > 0) || !(T.cp > 0)) return out;
+  acc.forEach((o, cls) => {
+    if(!(o.c7 > 0) || !(o.cp > 0)) return;
+    const sh7 = o.c7/T.c7, shp = o.cp/T.cp;
+    const roi7 = o.a7/o.c7, roip = o.ap/o.cp;
+    out.push({cls, contribution: sh7*roi7 - shp*roip, roi7, roip, sh7, cost:o.c7});
+  });
+  return out;
+}
+/* 点名「哪些人群分类 / 关键词分类 ROI 涨得多、把整体 ROI 拉了起来」
+   只认贡献为正、本期 ROI 确实走高、且在该品内费比 ≥3% 的分类，最多各取 2 个。 */
+function advRoiDrivers(ctx, x){
+  const jcs = x.kind==='系列'
+    ? new Set([...ctx.jcDw.entries()].filter(([,g]) => g === x.name).map(([jc]) => jc))
+    : new Set([x.name]);
+  if(!jcs.size) return '';
+  const pick = list => list
+    .filter(d => d.contribution > 0 && d.roi7 > d.roip && d.sh7 >= 0.03)
+    .sort((a,b) => b.contribution - a.contribution)
+    .slice(0, 2);
+  const aud = pick(advRoiAttrib(ctx.audRows, jcs, r => (audClassMap[String(r['人群ID']??'')]||[])[0]));
+  const kw  = pick(advRoiAttrib(ctx.kwRows, jcs, r => (kwTypeMap[String(kwNames[r['ki']]??'')]||[])[0]));
+  const one = d => `「${d.cls}」ROI ${bRoi(d.roi7)}（${bPct(bChg(d.roi7, d.roip))}，贡献 +${d.contribution.toFixed(1)}）`;
+  const parts = [];
+  if(aud.length) parts.push('人群' + aud.map(one).join('、'));
+  if(kw.length)  parts.push('关键词' + kw.map(one).join('、'));
+  if(!parts.length) return '';
+  return `主因：${parts.join('；')}`;
+}
+/* P0-2 尾部注释：2026-12-03 用户指定文案，涨/跌两种情形都要给排查口径 */
+const ADV_ROI_NOTE = '注：ROI 大幅增长时，排查是否受短期价格波动影响，结合实时关注效果是否有延续性，'
+  + '建议整体提升费比，加强类目和竞品流量抢夺；ROI 大幅降低时，排查是否受活动预热或竞品价格异动影响，'
+  + '考虑收缩费用，倾斜高转化资源投放。';
+
 /* ①-2 系列整体 + 重点单品 近7日 ROI 波动 >10% */
 function advRoiWave(ctx){
   const tot = ctx.total.w7.cost;
@@ -1994,20 +2056,22 @@ function advRoiWave(ctx){
     const r7 = bChg(x.m.w7.roi, x.m.p7.roi);
     if(r7===null || Math.abs(r7) < ADV_RULE.roiWave) return;
     const share = advShare(x.m.w7.cost, tot);
-    const c7 = bChg(x.m.w7.cost, x.m.p7.cost);
+    const drv = advRoiDrivers(ctx, x);
     let advice;
     if(r7 < 0){
       advice = (share!==null && share >= 10)
         ? `权重高，建议本周期降费 15%~20%，预算转给同${x.kind==='系列'?'系列内':'定位下'} ROI 高于均值的单品。`
-        : `建议降费 10%~15%，先压高出价 5%~10%，并把低 ROI 词/人群的费比下调 2~3pp。`;
+        : `建议降费 10%~15%，先压高出价，并把低 ROI 词/人群的费比下调 2~3pp。`;
     }else{
       advice = (share!==null && share < 10)
-        ? `效率上行且占比不高，可加投 15% 左右，优先复制其高效词/人群。`
-        : `效率上行但权重已高，加投 5%~10% 并观察 ROI 是否被摊薄。`;
+        ? (drv ? `${drv} → 加投这些分类` : `效率上行但分类层暂无可归因项，可小幅加投并观察。`)
+        : (drv
+            ? `${drv} → 加投这些分类（权重已高，加投同时盯 ROI 是否被摊薄）`
+            : `效率上行但权重已高，加投并观察 ROI 是否被摊薄。`);
     }
     rows.push({
       name:`${x.kind}·${x.name}`,
-      text:`占账户 ${share===null?'—':share.toFixed(1)+'%'}｜ROI ${bRoi(x.m.w7.roi)}（${bPct(r7)}，上期 ${bRoi(x.m.p7.roi)}）→ ${advice}`,
+      text:`费比 ${share===null?'—':share.toFixed(1)+'%'}｜ROI ${bRoi(x.m.w7.roi)}（${bPct(r7)}，上期 ${bRoi(x.m.p7.roi)}）→ ${advice}`,
       w:Math.abs(r7)
     });
   });
@@ -2016,7 +2080,8 @@ function advRoiWave(ctx){
   const lead = cut.length
     ? `近7日 ROI 波动超过 ±${ADV_RULE.roiWave}% 的有 ${rows.length} 项，按幅度列前 ${cut.length} 项：`
     : '';
-  return {h:'系列整体与重点单品 ROI 波动（>10%）', lead, rows:cut};
+  return {h:'系列整体与重点单品 ROI 波动（>10%）', lead, rows:cut,
+    note: cut.length ? ADV_ROI_NOTE : ''};
 }
 
 /* ①-3 重点单品渠道结构（2026-12-02 用户改口径）
@@ -2182,8 +2247,8 @@ function advTopVolatility(ctx){
         seen.add(x.it);
         const nm = label==='人群' ? String(audNameMap[x.it]||x.it) : x.it;
         const act = bad
-          ? `具体压「${advMid(nm,12,8)}」（花费 ${bAmt(x.v.w7.cost)}、ROI ${bRoi(x.v.w7.roi)}）出价 10%~15%、费比 -3pp，让占比回到上期水平`
-          : `具体把「${advMid(nm,12,8)}」（花费 ${bAmt(x.v.w7.cost)}、ROI ${bRoi(x.v.w7.roi)}）的预算加回，出价上调 8%~10%`;
+          ? `具体压「${advMid(nm,12,8)}」（花费 ${bAmt(x.v.w7.cost)}、ROI ${bRoi(x.v.w7.roi)}）出价下调、费比下调，让占比回到上期水平`
+          : `具体把「${advMid(nm,12,8)}」（花费 ${bAmt(x.v.w7.cost)}、ROI ${bRoi(x.v.w7.roi)}）的预算加回，加价`;
         hits.push({label, jc, cls, act, w:Math.abs(rc)});
         used.add(nm);
       });
@@ -2224,9 +2289,9 @@ function advMidRange(ctx){
       if(!loc) return;
       const nm = nameOf(k);
       const act = kind==='bad'
-        ? `「${advMid(nm,12,8)}」（花费 ${bAmt(v.w7.cost)}、ROI ${bRoi(v.w7.roi)}，${bPct(rc)}）出价下调 8%、费比 -2pp，先观察 3 天`
+        ? `「${advMid(nm,12,8)}」（花费 ${bAmt(v.w7.cost)}、ROI ${bRoi(v.w7.roi)}，${bPct(rc)}）出价下调、费比下调，先观察 3 天`
         : kind==='good_low'
-          ? `「${advMid(nm,12,8)}」（花费 ${bAmt(v.w7.cost)}、ROI ${bRoi(v.w7.roi)}，${bPct(rc)}）效率改善但占比没跟上，加价 5%~8% 抢量`
+          ? `「${advMid(nm,12,8)}」（花费 ${bAmt(v.w7.cost)}、ROI ${bRoi(v.w7.roi)}，${bPct(rc)}）效率改善但占比没跟上，加价抢量`
           : `「${advMid(nm,12,8)}」（花费 ${bAmt(v.w7.cost)}、ROI ${bRoi(v.w7.roi)}，${bPct(rc)}）效率与占比同向改善，维持现价继续观察`;
       hits.push({label, jc:loc.jc, cls:loc.cls, act, w:Math.abs(rc)});
       if(window.__advUsed) window.__advUsed.add(nm);
@@ -2273,7 +2338,7 @@ function advVariant(ctx){
           const loc = advLocate(a.k, prodMap, clsOf);
           if(!loc) continue;
           hits.push({label, jc:loc.jc, cls:loc.cls,
-            act:`「${advMid(nameOf(a.k),12,8)}」（花费 ${bAmt(a.v.w7.cost)}、ROI ${bRoi(a.v.w7.roi)}）与同义的「${advMid(nameOf(b.k),12,8)}」（ROI ${bRoi(b.v.w7.roi)}）并存 → 预算切给后者，前者出价下调 10%~15%`,
+            act:`「${advMid(nameOf(a.k),12,8)}」（花费 ${bAmt(a.v.w7.cost)}、ROI ${bRoi(a.v.w7.roi)}）与同义的「${advMid(nameOf(b.k),12,8)}」（ROI ${bRoi(b.v.w7.roi)}）并存 → 预算切给后者，前者出价下调`,
             w:1});
           if(used) used.add(nameOf(a.k));
           hit++;
@@ -2318,7 +2383,7 @@ function advOrderContrib(ctx){
       const loc = advLocate(k, prodMap, clsOf);
       if(!loc) return;
       hits.push({label, jc:loc.jc, cls:loc.cls,
-        act:`「${advMid(nameOf(k),12,8)}」（订单贡献 ${share.toFixed(1)}%、${v.w7.order.toFixed(0)} 单、ROI ${bRoi(v.w7.roi)} 高于同类中位 ${bRoi(med)}）保持并小幅提量 10%`,
+        act:`「${advMid(nameOf(k),12,8)}」（订单贡献 ${share.toFixed(1)}%、${v.w7.order.toFixed(0)} 单、ROI ${bRoi(v.w7.roi)} 高于同类中位 ${bRoi(med)}）保持并小幅提量`,
         w:share});
     });
   };
@@ -2354,13 +2419,13 @@ function advNewcomers(ctx){
       let act, sev;
       if(roi===null || roi<=0){
         sev = 999;                                     // 有花费 0 成交，最优先
-        act = `新增「${nmv}」（花费 ${bAmt(v.w7.cost)}）0 成交 → 明显异常，出价先降 20% 或暂停，排查定向与落地页`;
+        act = `新增「${nmv}」（花费 ${bAmt(v.w7.cost)}）0 成交 → 明显异常，出价先降或暂停，排查定向与落地页`;
       }else if(ratio===null){
         sev = 0.5;
         act = `新增「${nmv}」（花费 ${bAmt(v.w7.cost)}、ROI ${bRoi(roi)}）同类暂无足够可比项 → 维持观察，攒够 3 天再判`;
       }else if(ratio > 1.5){
         sev = ratio;
-        act = `新增「${nmv}」（花费 ${bAmt(v.w7.cost)}、ROI ${bRoi(roi)}，达同类中位 ${bRoi(med)} 的 ${ratio.toFixed(1)} 倍）新增即高效，加投 15%`;
+        act = `新增「${nmv}」（花费 ${bAmt(v.w7.cost)}、ROI ${bRoi(roi)}，达同类中位 ${bRoi(med)} 的 ${ratio.toFixed(1)} 倍）新增即高效，加投`;
       }else if(ratio < 0.6){
         sev = 2 - ratio;
         act = `新增「${nmv}」（花费 ${bAmt(v.w7.cost)}、ROI ${bRoi(roi)}，仅同类中位 ${bRoi(med)} 的 ${(ratio*100).toFixed(0)}%）暂缓加量，先收窄定向`;
@@ -2393,7 +2458,8 @@ function advBlockHTML(b, no){
         `<div class="adv-row"><b>${esc(r.name)}</b><span>${esc(r.text)}</span></div>`).join('')}</div>`
     : '';
   const lead = b.lead ? `<p>${esc(b.lead)}</p>` : '';
-  return `<div class="adv-blk"><h4><i>${no}</i>${esc(b.h)}</h4>${lead}${rows}</div>`;
+  const note = b.note ? `<p class="adv-note">${esc(b.note)}</p>` : '';
+  return `<div class="adv-blk"><h4><i>${no}</i>${esc(b.h)}</h4>${lead}${rows}${note}</div>`;
 }
 function renderAdviceHTML(){
   if(!detailReady) return `<div class="brief"><div class="brief-loading">明细数据加载中…加载完成后自动生成调整建议。</div></div>`;
