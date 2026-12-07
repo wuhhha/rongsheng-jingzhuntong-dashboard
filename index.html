@@ -1003,7 +1003,7 @@ footer{opacity:.9}
   </div>
 </div>
 
-<script src="core_a.js?v=3ec04c869c"></script><script src="core_b.js?v=3ec04c869c"></script>
+<script src="core_a.js?v=4e397b5317"></script><script src="core_b.js?v=4e397b5317"></script>
 <script>
 (async () => {
 /* ---- 数据解包 ----
@@ -1089,23 +1089,23 @@ try {
 window.DS = DS; window.Q = Q;
 /* 明细懒加载开关：build 侧替换为 null（全量内嵌）或 "detail.js?v=..."（分文件懒加载）。
    分文件时 facts_kw_detail / facts_aud_detail 不内嵌，首屏渲染后再拉取、回填并重渲染。 */
-const LAZY_DETAIL = "detail.js?v=04493dd8ff";
+const LAZY_DETAIL = "detail.js?v=30e5da9288";
 /* 历史明细分片（2026-10-05 瘦身）：近期明细在 detail.js，**更早的日期**在 detail_hist.js，
    仅当所选区间（或「调整建议」的近一月）早于已加载明细窗口时才按需拉取。
    拉取完成前**不渲染**偏小的假总计，改为显示「正在加载历史明细」——口径宁缺毋滥。 */
-const LAZY_HIST = "detail_hist.js?v=4f5eaaa675";
+const LAZY_HIST = "detail_hist.js?v=89044bc24b";
 /* 同期包（2026-11-10）：2025 年同期行已从核心包拆出，只服务「对比日期 → 同比」。
    首屏不下；明细到货后空闲预取，用户点「同比」时若还没到则当场等它。
    null = 本地版（同期已全量内嵌）。 */
-const LAZY_YOY = "yoy.js?v=f569d90c4b";
+const LAZY_YOY = "yoy.js?v=5a47f5d6f5";
 /* 人群事实表外置（2026-11-12 首屏瘦身）：facts_aud 从核心包拆出，单独落 facts_aud.js。
    动因：核心包 gzip 1218KB 里 1069KB(88%) 是 facts_aud（65216 行 = 日期×三级分类×简称×定位），
         而首屏 13 张 KPI、趋势图一行都不用 —— 它只服务「人群分类」维度表、
         「调整建议」面板和渠道下拉的枚举。拆出后核心包降到 ~150KB。
    策略：首屏渲染完成后空闲预取（与 detail.js 错峰），到货后重建 factsAud 并重绘；口径零变化。
    null = 本地版（全量内嵌）。 */
-const LAZY_AUD = "facts_aud.js?v=5c7fbc9533";
-const AUD_VER  = "e5f786ef1d4f";
+const LAZY_AUD = "facts_aud.js?v=35e45427a0";
+const AUD_VER  = "0efe6e9d79ee";
 /* 状态变量在此声明（而非文件末尾）：首屏 refreshTables 早于底部懒加载代码执行，
    若放在末尾会踩 let 的 TDZ，直接抛 ReferenceError 白屏。 */
 let audReady = !LAZY_AUD, audLoading = false, audFailed = false, audTried = 0;
@@ -1113,8 +1113,8 @@ let audReady = !LAZY_AUD, audLoading = false, audFailed = false, audTried = 0;
    用途：识别「CDN 半包 / 命中损坏缓存」这类**静默**失败——以往外层 catch(e){} 会把它吞掉，
    表现为「关键词明细 / 人群明细」两张表永久空白且无任何提示（2026-10-15 用户报障）。
    校验值不符（或解包抛错）→ 自动带 cache-buster 重试；重试仍失败才显示可点击重试的提示。 */
-const DETAIL_VER = "18a5553858ff";
-const HIST_VER   = "526517aa5c85";
+const DETAIL_VER = "7dcfaca293d9";
+const HIST_VER   = "c1f65be2a66a";
 let histReady = !LAZY_HIST, histLoading = false, histFailed = false, histTried = 0;
 /* 近期明细分片加载状态：detailFailed 用于「失败后给提示而不是永久空白」 */
 let detailLoading = false, detailFailed = false, detailTried = 0;
@@ -1343,7 +1343,7 @@ let factsKwD = [], factsAudD = [], detailReady = false;
    动因：明细表对比期原来也从 facts_kw_detail 取，而该表按设计不含 2025 行 →
         点「同比」后小字恒空（用户报「11 月份还是没有」）。
    来源：① 部署版 = yoy.js 懒加载包里的 facts_kw_detail_yoy（首屏不含，点同比/空闲预取到货）；
-        ② 本地单文件版 = DS 直读（"yoy.js?v=f569d90c4b"=null，全量内嵌）。
+        ② 本地单文件版 = DS 直读（"yoy.js?v=5a47f5d6f5"=null，全量内嵌）。
    ⚠️ 只在「对比日期落在 2025」时启用，其余情况仍走 facts_kw_detail —— 当期口径零变化。 */
 let factsKwDYoy = [];
 function fillYoyDetail(dsrc){
@@ -2182,9 +2182,42 @@ function advClsCtx(pc, jc, cls, label){
   const sh7 = C.w7.cost / P.w7.cost * 100;
   const shp = P.p7.cost > 0 ? C.p7.cost / P.p7.cost * 100 : null;
   const rc = bChg(C.w7.roi, C.p7.roi);
+  /* 2026-12-07 用户要求：ROI 环比**必须写出增/减**（原来 rc=null 时静默省略，
+     正文就成了「ROI 31.0」读不出方向）→ 无上期可比时显式注明「上期无可比」。 */
   return `该品${cls}${unit}占 ${sh7.toFixed(1)}%`
-    + (shp===null ? '' : `（上期 ${shp.toFixed(1)}%，${advPp(sh7-shp)}）`)
-    + `、ROI ${bRoi(C.w7.roi)}` + (rc===null ? '' : `（${bPct(rc)}）`);
+    + (shp===null ? '（上期无数据）' : `（上期 ${shp.toFixed(1)}%，${advPp(sh7-shp)}）`)
+    + `、ROI ${bRoi(C.w7.roi)}` + (rc===null ? '（上期无可比）' : `（环比 ${bPct(rc)}）`);
+}
+
+/* 分类 ROI 环比**下降**时「该压谁」：不点名效果变好的项（那是反向建议），
+   而是挑该类里**效果掉得最多**的那一项 —— 口径 = 少拿的直接订单金额
+   （(上期ROI − 本期ROI) × 本期花费），天然按钱加权，比纯百分比更抗小样本噪声。
+   一个下降项都没有（跌幅其实来自结构变化）→ 退化为「ROI 低于该类均值且花费最大」的那项，
+   它才是把整体拉下来的量。 */
+function advClsDir(pc, jc, cls){
+  const P = pc.get(jc), C = P && P.cls.get(cls);
+  if(!P || !C) return null;
+  return bChg(C.w7.roi, C.p7.roi);
+}
+function advWorstInCls(pc, jc, cls, label){
+  const P = pc.get(jc), C = P && P.cls.get(cls);
+  if(!P || !C) return null;
+  let worst = null, low = null;
+  C.items.forEach(it => {
+    const v = P.items.get(it); if(!v) return;
+    if(v.w7.cost < ADV_RULE.minCost/3) return;
+    if(!advNamed(it, label)) return;
+    const nm = label==='人群' ? String(audNameMap[it]||it) : it;
+    const rc = bChg(v.w7.roi, v.p7.roi);
+    if(rc!==null && rc < 0){
+      const drag = (v.p7.roi - v.w7.roi) * v.w7.cost;   // 少拿的直接订单金额
+      if(!worst || drag > worst.drag) worst = {nm, v, rc, drag};
+    }
+    if(v.w7.roi < C.w7.roi && (!low || v.w7.cost > low.v.w7.cost)) low = {nm, v, rc};
+  });
+  if(worst) return Object.assign(worst, {why:'drop'});
+  if(low)   return Object.assign(low,   {why:'mix'});
+  return null;
 }
 /* 明细项是否有可读名称：关键词侧存在 '−' 占位（词=商品定向），不能拿它当「具体要调的词」 */
 function advNamed(it, label){
@@ -2199,16 +2232,34 @@ function advGroupRows(hits, pcKw, pcAud){
     const label = h.label || '词';
     const key = label + '\u0001' + h.jc + '\u0001' + h.cls;
     let o = g.get(key);
-    if(!o){ o = {label, jc:h.jc, cls:h.cls, acts:[], w:0}; g.set(key, o); }
+    if(!o){ o = {label, jc:h.jc, cls:h.cls, acts:[], w:0, fix:false}; g.set(key, o); }
     o.acts.push(h.act);
     o.w = Math.max(o.w, h.w || 0);
+    /* 只有「点名一个具体项去调价」类规则（P0-4 / P1-5）才允许按分类方向改写点名对象；
+       「词序变体」这类一句话对比两三项的规则自带方向，改写会把它的信息弄丢 → 不动。 */
+    if(h.dirFix) o.fix = true;
   });
   const rows = [];
   g.forEach(o => {
-    const pre = advClsCtx(o.label === '人群' ? pcAud : pcKw, o.jc, o.cls, o.label);
+    const pc  = o.label === '人群' ? pcAud : pcKw;
+    const pre = advClsCtx(pc, o.jc, o.cls, o.label);
+    /* 2026-12-07 用户口径：分类 ROI 环比**下降**时，要点的是「效果下降最多、需要控制」的那一项，
+       不是效果最好的那项（否则会出现「ROI -49% → 某词 +253%，维持现价观察」这种自相矛盾的建议）。 */
+    const dir = (o.fix ? advClsDir(pc, o.jc, o.cls) : null);
+    const worst = (dir !== null && dir < 0) ? advWorstInCls(pc, o.jc, o.cls, o.label) : null;
+    let act;
+    if(worst && worst.why === 'drop'){
+      act = `具体压「${advMid(worst.nm,12,8)}」（花费 ${bAmt(worst.v.w7.cost)}、ROI ${bRoi(worst.v.w7.roi)}，`
+          + `${bPct(worst.rc)}）出价下调、费比下调 —— 该项少拿的单量最多，是拉低该类 ROI 的主因`;
+    } else if(worst){
+      act = `掉幅主要来自「${advMid(worst.nm,12,8)}」（花费 ${bAmt(worst.v.w7.cost)}、ROI ${bRoi(worst.v.w7.roi)}，`
+          + `${bPct(worst.rc)}）：ROI 低于该类均值且量最大，控量降费`;
+    } else {
+      act = o.acts.join('；');
+    }
     rows.push({
       name:`${o.jc} · ${o.cls}`,
-      text:(pre ? pre + ' → ' : '') + o.acts.join('；'),
+      text:(pre ? pre + ' → ' : '') + act,
       w:o.w
     });
   });
@@ -2237,19 +2288,29 @@ function advTopVolatility(ctx){
         if(dPp > 0 && rc < -ADV_RULE.volDrop) bad = true;
         else if(dPp < 0 && rc > ADV_RULE.volRise) bad = false;
         else return;
-        /* 具体要动的项：该类里花费最大的那个（跳过占位名），最容易见效 */
+        /* 具体要动的项：
+           压 → 花费最大的那个（量最大，压了立刻见效）；这一步后面会被 advGroupRows
+                 按「分类 ROI 环比为负」改写为「掉得最多的那项」，方向不会跑偏。
+           加 → 只在该类比整体好（ROI ≥ 该类）的项里挑**直接订单金额最大**的，
+                 不再无脑取花费最大的（原来会出现「给一个 ROI 4.3 的词加价」的反向建议）。 */
         const list = C.items.map(it => ({it, v:P.items.get(it)}))
           .filter(x => x.v && x.v.w7.cost > 0 && advNamed(x.it, label))
           .sort((a,b) => b.v.w7.cost - a.v.w7.cost);
         if(!list.length) return;
-        const x = list[0];
+        let x = list[0];
+        if(!bad){
+          const good = list.filter(o => o.v.w7.roi !== null && C.w7.roi !== null
+                                     && o.v.w7.roi >= C.w7.roi && o.v.w7.cost >= ADV_RULE.minCost/3)
+            .sort((a,b) => b.v.w7.amount - a.v.w7.amount)[0];
+          if(good) x = good;
+        }
         if(seen.has(x.it)) return;
         seen.add(x.it);
         const nm = label==='人群' ? String(audNameMap[x.it]||x.it) : x.it;
         const act = bad
           ? `具体压「${advMid(nm,12,8)}」（花费 ${bAmt(x.v.w7.cost)}、ROI ${bRoi(x.v.w7.roi)}）出价下调、费比下调，让占比回到上期水平`
           : `具体把「${advMid(nm,12,8)}」（花费 ${bAmt(x.v.w7.cost)}、ROI ${bRoi(x.v.w7.roi)}）的预算加回，加价`;
-        hits.push({label, jc, cls, act, w:Math.abs(rc)});
+        hits.push({label, jc, cls, act, w:Math.abs(rc), dirFix:true});
         used.add(nm);
       });
     });
@@ -2293,7 +2354,7 @@ function advMidRange(ctx){
         : kind==='good_low'
           ? `「${advMid(nm,12,8)}」（花费 ${bAmt(v.w7.cost)}、ROI ${bRoi(v.w7.roi)}，${bPct(rc)}）效率改善但占比没跟上，加价抢量`
           : `「${advMid(nm,12,8)}」（花费 ${bAmt(v.w7.cost)}、ROI ${bRoi(v.w7.roi)}，${bPct(rc)}）效率与占比同向改善，维持现价继续观察`;
-      hits.push({label, jc:loc.jc, cls:loc.cls, act, w:Math.abs(rc)});
+      hits.push({label, jc:loc.jc, cls:loc.cls, act, w:Math.abs(rc), dirFix:true});
       if(window.__advUsed) window.__advUsed.add(nm);
     });
   };
@@ -3832,6 +3893,8 @@ function drawChannelCompare(){
 /* ---- 关键词类型 / 人群分类 数据情况（含联动下钻）---- */
 /* 可选指标随页面切换（2026-10-09）：日报/周报 = 成交维度；下单页 = 下单维度 */
 const KW_EXTRAS = [
+  /* 「展现」放第一位 → 表里紧跟「消耗」之后，不用横向滚动就能看到（2026-12-07 用户要求） */
+  ['展现数','展现'],
   ['CPC','CPC'],['CTR','CTR'],['直接ROI','直接ROI'],['直接CVR','直接CVR'],
   ['直接加购率','直接加购率'],['点击数','点击'],['直接订单行','直接订单行'],
   ['直接订单金额','直接订单金额'],['直接加购数','直接加购数']
@@ -3839,13 +3902,23 @@ const KW_EXTRAS = [
 const KW_ORD_EXTRAS = [
   /* 与 KW_EXTRAS（成交维度）**逐位镜像**（2026-10-09 用户要求）：
      中性指标原样保留，订单类换成下单口径。 */
+  ['展现数','展现'],
   ['CPC','CPC'],['CTR','CTR'],['下单ROI','下单ROI'],['下单CVR','下单CVR'],
   ['直接加购率','直接加购率'],['点击数','点击'],
   ['直接下单行','直接下单行'],['直接下单金额','直接下单金额'],['直接加购数','直接加购数']
 ];
 const dimList = () => isOrdPage() ? KW_ORD_EXTRAS : KW_EXTRAS;
-const dimDef  = () => isOrdPage() ? ORD_DEF.slice()
-                                  : ['CPC','直接ROI','直接CVR','直接加购率','直接订单行'];
+/* 默认勾选 = 各自页面的默认集 **再加「展现数」**（2026-12-07 用户要求：
+   关键词类型 / 人群分类 两张数据情况表（明细表同源）默认就能看到展现量）。
+   ⚠️ 输出顺序必须按 dimList() 排：明细表的指标列直接用 sel 的顺序，
+      不按 dimList 排会出现「数据情况表里展现在第 5 列、明细表里跑到最后一列」。
+      不碰 ORD_DEF —— 它同时是渠道表的默认集，渠道表用户没要求加展现。 */
+const DIM_DEF_BASE = () => isOrdPage() ? ORD_DEF.slice()
+                                       : ['CPC','直接ROI','直接CVR','直接加购率','直接订单行'];
+const dimDef = () => {
+  const want = DIM_DEF_BASE().concat(['展现数']);
+  return dimList().map(m => m[0]).filter(k => want.indexOf(k) >= 0);
+};
 const DIMTABS = {
   kw:  {fact:factsKw,  names:['关键词类型'], label:'关键词类型',
         sel:new Set(dimDef()),
