@@ -748,6 +748,77 @@ footer{opacity:.9}
 #bootMask .bm-s{opacity:.72;font-size:12px}
 #bootMask .bm-t2{opacity:.9;font-size:12px;font-variant-numeric:tabular-nums;
   padding:1px 8px;border-radius:9px;background:rgba(255,255,255,.16)}
+
+/* ================================================================================
+   15) KPI 指标卡美化（2026-12-10 用户要求：「位置充足，都美化一下」）
+   2026-12-09 PV 三张卡下线后每行留白变多、卡面偏空，故整体抬一档视觉：
+     ① 卡体：圆角 14、双层阴影（近影+远投影）、hover 更明显地抬起并强化描边；
+     ② 顶部色条：改为「实色→透明」渐变，比整条实色轻，宽度 3.5px；
+     ③ 标签：加 6px 圆角色块（取分组色 --c）+ 字号 12/字重 600，眼睛先落到标签；
+     ④ 数值：21→26px，tabular-nums 对齐，负字距收紧；
+     ⑤ 底部：虚线以上做一条极淡分隔，把「对比值 + 环比」做成卡片页脚带；
+     ⑥ 对比值：加 9px「对比」前缀（原样式只是一个无解释的灰胶囊，用户看不出是哪个日期）；
+     ⑦ 环比：由裸文字改成 tinted pill + ▲/▼ 箭头（红涨绿跌不变，符合 A 股习惯）。
+   ⚠️ 只改视觉，**不动任何口径/卡数/组名**；`.kpi` 类名与 `.label/.val/.note/.mom`
+      结构全部保留（smoke_check 数 .kpi，verify 脚本读 innerText）。
+   ⚠️ 付费组保持白底（2026-09-29 用户明确要求「恢复改版前白底」），不要跟着加底色。 */
+.kpis{gap:14px;padding-top:26px;row-gap:36px}
+.kpi{padding:16px 16px 14px;border-radius:14px;border-color:#E3E8F0;
+  /* 右上角极淡光晕做在 background 层里 —— 用 ::after 绝对定位会溢出到相邻卡上
+     （14.1 里 .kpi 必须 overflow:visible 才放得下卡外组名，裁不住伪元素）。 */
+  background:radial-gradient(130px 100px at 100% 0%,rgba(20,32,56,.030),rgba(20,32,56,0) 72%),
+             linear-gradient(180deg,#FFFFFF 0%,#FAFBFD 100%);
+  box-shadow:0 1px 2px rgba(16,24,40,.05),0 10px 24px -18px rgba(16,24,40,.28);
+  transition:transform .2s cubic-bezier(.2,.7,.3,1),box-shadow .2s ease,border-color .2s ease}
+.kpi:hover{transform:translateY(-4px);border-color:#CFDAEA;
+  box-shadow:0 2px 4px rgba(16,24,40,.06),0 18px 38px -20px rgba(16,24,40,.34)}
+/* 顶部色条：实色 45% 后向右淡出（右侧留白多，实色条会显得头重） */
+.kpi::before{height:3.5px;
+  background:linear-gradient(90deg,var(--c) 0%,var(--c) 45%,rgba(0,0,0,0) 100%)}
+.kpi .label{display:flex;align-items:center;gap:6px;margin-bottom:8px;
+  font-size:12px;font-weight:600;color:var(--ink-2);letter-spacing:.2px}
+.kpi .label::before{content:"";width:6px;height:6px;border-radius:2px;
+  background:var(--c);opacity:.8;flex:none}
+.kpi .val{font-size:26px;letter-spacing:-.9px;line-height:1.1;font-variant-numeric:tabular-nums;
+  white-space:nowrap}
+/* 页脚带：对比值 / 环比 */
+.kpi .noterow{margin-top:11px;padding-top:9px;gap:8px;
+  border-top:1px solid rgba(16,24,40,.06)}
+.kpi .noterow .note{margin-top:0}
+.kpi .note{display:inline-block;padding:2px 7px;border-radius:7px;
+  background:#F4F6F9;color:#5B6573;font-size:10.5px;font-weight:600;
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+  /* 6 卡一行时若「对比值 + 环比」超宽，让**对比值**先省略，绝不把环比挤出卡外 */
+  min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* 注：曾试过在 .note 里加「对比」前缀，但付费组 6 卡一行时卡宽仅 ~182px、
+   内容区 150px，前缀（18px）会把 ¥3,505,190 这类 8 位数挤成省略号 ——
+   改为 title 悬浮提示（见 renderKpis），视觉上不占位置。 */
+.kpi .mom{font-size:11px;font-weight:700;padding:2.5px 7px;border-radius:7px;
+  background:#F2F4F8;color:#7A8494;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
+.kpi .mom.up{color:#C62828;background:rgba(217,48,37,.10)}
+.kpi .mom.down{color:#0A8A57;background:rgba(14,154,99,.11)}
+/* 组名：加一道短竖条，和卡片左上色块对齐 */
+.kpi .gcap{top:-21px;display:inline-flex;align-items:center;gap:5px;font-size:11.5px}
+.kpi .gcap::before{content:"";width:3px;height:11px;border-radius:2px;
+  background:currentColor;opacity:.5}
+/* 窄屏兜底：26px 在 6 卡一行的付费组里偏宽，按容器宽度分两档收缩，
+   宁可小一点也不要让 ¥355,122 这类 8~9 字符的金额顶到卡片边缘。
+   ≤1400 起先撤掉「对比」前缀并收紧胶囊 —— 这是最省宽度又不丢信息的一刀。 */
+@media(max-width:1400px){
+  .kpi .val{font-size:23px;letter-spacing:-.6px}
+  .kpi .note{font-size:10px;padding:2px 6px}
+  .kpi .mom{font-size:10.5px;padding:2px 6px}
+  .kpi .noterow{gap:5px}
+}
+/* ≤1320：6 卡一行的付费组里「对比值 + 环比」放不下（会截成「¥12…」更难读）→
+   直接撤掉对比值，只留环比胶囊。数值本身看主值，环比才是要一眼扫的。 */
+@media(max-width:1320px){
+  .kpi .note{display:none}
+}
+@media(max-width:1100px){
+  .kpi .val{font-size:20px}
+  .kpi{padding:13px 13px 12px}
+}
 </style>
 </head>
 <body>
@@ -1004,7 +1075,7 @@ footer{opacity:.9}
   </div>
 </div>
 
-<script src="core_a.js?v=25235b281b"></script><script src="core_b.js?v=25235b281b"></script>
+<script src="core_a.js?v=aa15cf4a0e"></script><script src="core_b.js?v=aa15cf4a0e"></script>
 <script>
 (async () => {
 /* ---- 数据解包 ----
@@ -1090,23 +1161,23 @@ try {
 window.DS = DS; window.Q = Q;
 /* 明细懒加载开关：build 侧替换为 null（全量内嵌）或 "detail.js?v=..."（分文件懒加载）。
    分文件时 facts_kw_detail / facts_aud_detail 不内嵌，首屏渲染后再拉取、回填并重渲染。 */
-const LAZY_DETAIL = "detail.js?v=c93523b67d";
+const LAZY_DETAIL = "detail.js?v=80ef8a3c17";
 /* 历史明细分片（2026-10-05 瘦身）：近期明细在 detail.js，**更早的日期**在 detail_hist.js，
    仅当所选区间（或「调整建议」的近一月）早于已加载明细窗口时才按需拉取。
    拉取完成前**不渲染**偏小的假总计，改为显示「正在加载历史明细」——口径宁缺毋滥。 */
-const LAZY_HIST = "detail_hist.js?v=6022a38d68";
+const LAZY_HIST = "detail_hist.js?v=5aff5a9df5";
 /* 同期包（2026-11-10）：2025 年同期行已从核心包拆出，只服务「对比日期 → 同比」。
    首屏不下；明细到货后空闲预取，用户点「同比」时若还没到则当场等它。
    null = 本地版（同期已全量内嵌）。 */
-const LAZY_YOY = "yoy.js?v=5aa5de9aa7";
+const LAZY_YOY = "yoy.js?v=39aaeb00d2";
 /* 人群事实表外置（2026-11-12 首屏瘦身）：facts_aud 从核心包拆出，单独落 facts_aud.js。
    动因：核心包 gzip 1218KB 里 1069KB(88%) 是 facts_aud（65216 行 = 日期×三级分类×简称×定位），
         而首屏 13 张 KPI、趋势图一行都不用 —— 它只服务「人群分类」维度表、
         「调整建议」面板和渠道下拉的枚举。拆出后核心包降到 ~150KB。
    策略：首屏渲染完成后空闲预取（与 detail.js 错峰），到货后重建 factsAud 并重绘；口径零变化。
    null = 本地版（全量内嵌）。 */
-const LAZY_AUD = "facts_aud.js?v=54eea8185f";
-const AUD_VER  = "7b7095b6bd90";
+const LAZY_AUD = "facts_aud.js?v=a0b8015f58";
+const AUD_VER  = "10ea6b7306dc";
 /* 状态变量在此声明（而非文件末尾）：首屏 refreshTables 早于底部懒加载代码执行，
    若放在末尾会踩 let 的 TDZ，直接抛 ReferenceError 白屏。 */
 let audReady = !LAZY_AUD, audLoading = false, audFailed = false, audTried = 0;
@@ -1114,8 +1185,8 @@ let audReady = !LAZY_AUD, audLoading = false, audFailed = false, audTried = 0;
    用途：识别「CDN 半包 / 命中损坏缓存」这类**静默**失败——以往外层 catch(e){} 会把它吞掉，
    表现为「关键词明细 / 人群明细」两张表永久空白且无任何提示（2026-10-15 用户报障）。
    校验值不符（或解包抛错）→ 自动带 cache-buster 重试；重试仍失败才显示可点击重试的提示。 */
-const DETAIL_VER = "a6ea858687c1";
-const HIST_VER   = "75b0ef644f96";
+const DETAIL_VER = "d7b2be36cbff";
+const HIST_VER   = "c3a99f2a7b4b";
 let histReady = !LAZY_HIST, histLoading = false, histFailed = false, histTried = 0;
 /* 近期明细分片加载状态：detailFailed 用于「失败后给提示而不是永久空白」 */
 let detailLoading = false, detailFailed = false, detailTried = 0;
@@ -1183,6 +1254,8 @@ const num = v => (v === null || v === undefined || isNaN(v)) ? 0 : Number(v);
 
 const fmtInt = n => Math.round(num(n)).toLocaleString('zh-CN');
 const fmtAmt = n => '¥' + fmtInt(n);
+/* 客单价（2026-12-10）：金额小、含角分才有辨识度 → 保留 2 位小数 */
+const fmtAmt2 = n => '¥' + num(n).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fmt1 = n => num(n).toFixed(1);
 /* 直接ROI / 总ROI 统一保留 1 位小数（2026-09-17 由 fmtInt 取整改为 1 位小数） */
 const fmtRoi = n => num(n).toFixed(1);
@@ -1219,6 +1292,10 @@ function withRates(o){
   o['下单ROI']= cost? (o['直接下单金额']||0)/cost : null;
   o['总下单ROI']= cost? (o['总下单金额']||0)/cost : null;
   o['下单CVR']= clk? (o['直接下单行']||0)/clk*100 : null;
+  /* 客单价（2026-12-10 用户要求）= 直接订单金额 / 直接订单行；
+     与所有派生指标同一原则：先加总分子分母、再相除（故在聚合后算，不逐日相加）。
+     订单行为 0 / 无数据 → null（与 ROI 一致，前端按 0 显示）。 */
+  o['客单价']= o['直接订单行'] ? (o['直接订单金额']||0)/o['直接订单行'] : null;
   o['ROAS']=o['总ROI']; o['转化率']=o['总CVR'];
   return o;
 }
@@ -1344,7 +1421,7 @@ let factsKwD = [], factsAudD = [], detailReady = false;
    动因：明细表对比期原来也从 facts_kw_detail 取，而该表按设计不含 2025 行 →
         点「同比」后小字恒空（用户报「11 月份还是没有」）。
    来源：① 部署版 = yoy.js 懒加载包里的 facts_kw_detail_yoy（首屏不含，点同比/空闲预取到货）；
-        ② 本地单文件版 = DS 直读（"yoy.js?v=5aa5de9aa7"=null，全量内嵌）。
+        ② 本地单文件版 = DS 直读（"yoy.js?v=39aaeb00d2"=null，全量内嵌）。
    ⚠️ 只在「对比日期落在 2025」时启用，其余情况仍走 facts_kw_detail —— 当期口径零变化。 */
 let factsKwDYoy = [];
 function fillYoyDetail(dsrc){
@@ -2630,6 +2707,9 @@ const METRIC_DEFS = {
   '下单ROI':{num:'直接下单金额',den:'花费',scale:1,fmt:fmtRoi},
   '总下单ROI':{num:'总下单金额',den:'花费',scale:1,fmt:fmtRoi},
   '下单CVR':{num:'直接下单行',den:'点击数',scale:100,fmt:fmtPct1},
+  /* 客单价（2026-12-10 用户要求）：= 直接订单金额 / 直接订单行。
+     实际取值走 withRates 预算的 o['客单价']（聚合后再相除），此处的 num/den 仅作口径备查。 */
+  '客单价':{num:'直接订单金额',den:'直接订单行',scale:1,fmt:fmtAmt2},
 };
 /* 付费·下单维度可勾选指标（2026-10-08 建；2026-10-09 用户要求「指标要和成交一样、位置也一样」→ 补全）。
    ⚠️ **列表与 CH_EXTRAS（成交维度）逐位镜像**：中性指标（CPC / CTR / 展现 / 点击 / 加购）原样保留，
@@ -2863,11 +2943,15 @@ function renderKPIs(){
     /* 组名（2026-09-29 改）：只在**每组第一张卡**的上方渲染一次，不再放卡片右上角 */
     const gstart = i === 0 || cards[i-1][3] !== grp;
     const wide = grp === 'ops' ? ' kw3' : payCls;
+    /* 环比箭头（2026-12-10 美化）：涨 ▲ / 跌 ▼，与红涨绿跌一致；取不到值（mcls 空）不加箭头 */
+    const momArrow = n.mcls === 'up' ? '▲ ' : (n.mcls === 'down' ? '▼ ' : '');
+    /* 左侧灰胶囊 = 对比日期的同名指标原值；卡片窄放不下「对比」二字，改为悬浮说明 */
+    const noteTip = `对比日期区间（${cmpRangeLabel()}）的${c[0]}：${n.txt}`;
     return `<div class="kpi g-${grp}${wide}">`
       + (gstart ? `<span class="gcap">${GRP_NAME[grp]}</span>` : '')
       + `<div class="label">${c[0]}</div><div class="val">${c[1]}</div>`
-      + `<div class="noterow"><span class="note">${n.txt}</span>`
-      + `<span class="mom ${n.mcls}" title="环比：对比日期区间（${cmpRangeLabel()}）">${n.mom}</span></div></div>`;
+      + `<div class="noterow"><span class="note" title="${noteTip}">${n.txt}</span>`
+      + `<span class="mom ${n.mcls}" title="环比：对比日期区间（${cmpRangeLabel()}）">${momArrow}${n.mom}</span></div></div>`;
   }).join('');
 }
 
@@ -3038,7 +3122,10 @@ const CH_EXTRAS = [
   ['CPC','CPC'],['CTR','CTR'],['直接ROI','直接ROI'],['直接CVR','直接CVR'],
   ['直接加购率','直接加购率'],['总ROI','总ROI'],['总CVR','总CVR'],['总加购率','总加购率'],
   ['展现数','展现'],['点击数','点击'],['直接订单行','直接订单行'],['直接订单金额','直接订单金额'],
-  ['总订单金额','总订单金额'],['总订单行','总订单行'],['直接加购数','直接加购数'],['总加购数','总加购数']
+  ['总订单金额','总订单金额'],['总订单行','总订单行'],['直接加购数','直接加购数'],['总加购数','总加购数'],
+  /* 客单价（2026-12-10 用户要求）= 直接订单金额 / 直接订单行；排最后、**默认不勾选**
+     （不在 daySel 默认集 → 分日数据情况默认不显示这一列） */
+  ['客单价','客单价']
 ];
 const CMP_METRICS = ['花费','CPC','CTR','直接订单行','直接ROI','直接CVR','直接加购率',
   '总订单行','总ROI','总加购率',
@@ -3900,6 +3987,9 @@ const KW_EXTRAS = [
   ['直接加购率','直接加购率'],['点击数','点击'],['直接订单行','直接订单行'],
   ['直接订单金额','直接订单金额'],['直接加购数','直接加购数']
 ];
+/* ⚠️ 2026-12-10：客单价**只加进 CH_EXTRAS**（→ 分日数据情况 / 产品整体数据情况 / 渠道表
+   共用同一份可选指标表），**不要**加进 KW_EXTRAS —— 用户只点名了前两张表，
+   关键词类型 / 人群分类两张表的可选指标保持原样，别顺手扩散。 */
 const KW_ORD_EXTRAS = [
   /* 与 KW_EXTRAS（成交维度）**逐位镜像**（2026-10-09 用户要求）：
      中性指标原样保留，订单类换成下单口径。 */
