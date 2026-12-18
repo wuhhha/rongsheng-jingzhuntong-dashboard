@@ -1088,7 +1088,7 @@ footer{opacity:.9}
   </div>
 </div>
 
-<script src="core_a.js?v=61b5aa33c0"></script><script src="core_b.js?v=61b5aa33c0"></script>
+<script src="core_a.js?v=40345e0a55"></script><script src="core_b.js?v=40345e0a55"></script>
 <script>
 (async () => {
 /* ---- 数据解包 ----
@@ -1174,23 +1174,36 @@ try {
 window.DS = DS; window.Q = Q;
 /* 明细懒加载开关：build 侧替换为 null（全量内嵌）或 "detail.js?v=..."（分文件懒加载）。
    分文件时 facts_kw_detail / facts_aud_detail 不内嵌，首屏渲染后再拉取、回填并重渲染。 */
-const LAZY_DETAIL = "detail.js?v=0a1707a260";
+const LAZY_DETAIL = "detail.js?v=13abcc86d6";
 /* 历史明细分片（2026-10-05 瘦身）：近期明细在 detail.js，**更早的日期**在 detail_hist.js，
    仅当所选区间（或「调整建议」的近一月）早于已加载明细窗口时才按需拉取。
    拉取完成前**不渲染**偏小的假总计，改为显示「正在加载历史明细」——口径宁缺毋滥。 */
-const LAZY_HIST = "detail_hist.js?v=86cbee98d3";
+const LAZY_HIST = "detail_hist.js?v=236b877121";
 /* 同期包（2026-11-10）：2025 年同期行已从核心包拆出，只服务「对比日期 → 同比」。
    首屏不下；明细到货后空闲预取，用户点「同比」时若还没到则当场等它。
    null = 本地版（同期已全量内嵌）。 */
-const LAZY_YOY = "yoy.js?v=837256c7f1";
+const LAZY_YOY = "yoy.js?v=c5e6588703";
 /* 人群事实表外置（2026-11-12 首屏瘦身）：facts_aud 从核心包拆出，单独落 facts_aud.js。
    动因：核心包 gzip 1218KB 里 1069KB(88%) 是 facts_aud（65216 行 = 日期×三级分类×简称×定位），
         而首屏 13 张 KPI、趋势图一行都不用 —— 它只服务「人群分类」维度表、
         「调整建议」面板和渠道下拉的枚举。拆出后核心包降到 ~150KB。
    策略：首屏渲染完成后空闲预取（与 detail.js 错峰），到货后重建 factsAud 并重绘；口径零变化。
    null = 本地版（全量内嵌）。 */
-const LAZY_AUD = "facts_aud.js?v=843a2d027f";
-const AUD_VER  = "646d7afe695c";
+const LAZY_AUD = "facts_aud.js?v=1c936cbd37";
+const AUD_VER  = "dc041f21bbf9";
+/* 2026-12-18 首屏提速（三包外置，详见 build_dashboard.py split_core_hist 注释）：
+   - LAZY_COREHIST：近 32 天之外的核心事实行（facts_main/kw/ops）+ facts_zw 整表 → 首屏后后台补；
+   - LAZY_COMP    ：竞品数据（DS.comp）→ 切到竞品页才拉；
+   - LAZY_ECHARTS ：图表库 → 首屏数据渲染完成后再动态加载（不与核心包抢带宽）。
+   null = 本地版（全量内嵌 / 同步 lib）。 */
+const LAZY_COREHIST = "core_hist.js?v=87a45d0a62";
+const COREHIST_VER  = "3755a55baa79";
+const LAZY_COMP     = "comp.js?v=5a4deb7dfa";
+const COMP_VER      = "c17fbcb20520";
+const LAZY_ECHARTS  = "echarts.min.js?v=fd99176dd2";
+let coreHistReady = !LAZY_COREHIST, coreHistLoading = false, coreHistFailed = false, coreHistTried = 0;
+let compReady = !LAZY_COMP, compLoading = false, compFailed = false, compTried = 0;
+window.__coreHistReady = coreHistReady;
 /* 状态变量在此声明（而非文件末尾）：首屏 refreshTables 早于底部懒加载代码执行，
    若放在末尾会踩 let 的 TDZ，直接抛 ReferenceError 白屏。 */
 let audReady = !LAZY_AUD, audLoading = false, audFailed = false, audTried = 0;
@@ -1198,8 +1211,8 @@ let audReady = !LAZY_AUD, audLoading = false, audFailed = false, audTried = 0;
    用途：识别「CDN 半包 / 命中损坏缓存」这类**静默**失败——以往外层 catch(e){} 会把它吞掉，
    表现为「关键词明细 / 人群明细」两张表永久空白且无任何提示（2026-10-15 用户报障）。
    校验值不符（或解包抛错）→ 自动带 cache-buster 重试；重试仍失败才显示可点击重试的提示。 */
-const DETAIL_VER = "23daca8fb0f4";
-const HIST_VER   = "789aa8b7b543";
+const DETAIL_VER = "578c99427d70";
+const HIST_VER   = "2f645c85bdd0";
 let histReady = !LAZY_HIST, histLoading = false, histFailed = false, histTried = 0;
 /* 近期明细分片加载状态：detailFailed 用于「失败后给提示而不是永久空白」 */
 let detailLoading = false, detailFailed = false, detailTried = 0;
@@ -1337,19 +1350,25 @@ let factsMain = DS.facts_main ? toObjsR(DS.facts_main) : [];
 const ORD_SRC = ['直接下单行','直接下单金额','总下单行','总下单金额'];
 const ORD_AVAIL = factsMain.some(r => r && r['直接下单行'] !== null && r['直接下单行'] !== undefined);
 /* 站外计划级明细（渠道表「站外」弹窗用）：计划 × 日 × 站外分类 */
-const factsZw   = DS.facts_zw   ? toObjsR(DS.facts_zw)   : [];
+/* 站外明细（2026-12-18 起整表在 core_hist 后台包，到货前为空数组；到达后 computeZwMeta 重建） */
+let factsZw   = DS.facts_zw   ? toObjsR(DS.facts_zw)   : [];
 /* 「站外」渠道名 + 分类全量（用于筛选条与弹窗分组） */
 const ZW_CHANNEL = '站外';
-/* 站外分类全量（用于筛选条与弹窗分组） */
-const ZW_CATS = [...new Set(factsZw.map(r => String(r['站外分类'] || '')))].filter(Boolean)
-  .sort((a, b) => a.localeCompare(b, 'zh'));
 /* 点位分类（2026-12-01 用户要求）：站外明细在 站外分类 之上再分一层，
    取值来自计划名称里的「开屏 / 信息流 / 插屏」，都没有归「其他」。
    顺序固定（开屏→信息流→插屏→其他），不按拼音排。 */
 const ZW_POS_ORDER = ['开屏', '信息流', '插屏', '其他'];
 const zwPosRank = v => { const i = ZW_POS_ORDER.indexOf(String(v)); return i < 0 ? 99 : i; };
-const ZW_POS_ALL = [...new Set(factsZw.map(r => String(r['点位分类'] || '')))].filter(Boolean)
-  .sort((a, b) => zwPosRank(a) - zwPosRank(b));
+/* 站外分类 / 点位分类全量（用于筛选条与弹窗分组） */
+let ZW_CATS = [], ZW_POS_ALL = [];
+function computeZwMeta(){
+  factsZw = DS.facts_zw ? toObjsR(DS.facts_zw) : [];
+  ZW_CATS = [...new Set(factsZw.map(r => String(r['站外分类'] || '')))].filter(Boolean)
+    .sort((a, b) => a.localeCompare(b, 'zh'));
+  ZW_POS_ALL = [...new Set(factsZw.map(r => String(r['点位分类'] || '')))].filter(Boolean)
+    .sort((a, b) => zwPosRank(a) - zwPosRank(b));
+}
+computeZwMeta();
 let factsKw     = DS.facts_kw   ? toObjsR(DS.facts_kw)   : [];
 /* 人群事实表（2026-11-12 起从核心包外置）：懒加载到达前为空数组，
    到达后由 loadAud() 重建并同步到 DIMTABS.aud.fact，故必须 let 而非 const。 */
@@ -1434,7 +1453,7 @@ let factsKwD = [], factsAudD = [], detailReady = false;
    动因：明细表对比期原来也从 facts_kw_detail 取，而该表按设计不含 2025 行 →
         点「同比」后小字恒空（用户报「11 月份还是没有」）。
    来源：① 部署版 = yoy.js 懒加载包里的 facts_kw_detail_yoy（首屏不含，点同比/空闲预取到货）；
-        ② 本地单文件版 = DS 直读（"yoy.js?v=837256c7f1"=null，全量内嵌）。
+        ② 本地单文件版 = DS 直读（"yoy.js?v=c5e6588703"=null，全量内嵌）。
    ⚠️ 只在「对比日期落在 2025」时启用，其余情况仍走 facts_kw_detail —— 当期口径零变化。 */
 let factsKwDYoy = [];
 function fillYoyDetail(dsrc){
@@ -1453,7 +1472,8 @@ detailReady = !LAZY_DETAIL;
    表里没有 渠道 / 账户昵称，inCh / inAcc 对缺列的表自动放行。
    ⚠️ 搜索三项历史窗口窄于整体（来源渠道仅 7 天）→ 未覆盖日期为 null，
       此处的「空值=无数据」语义靠 null 区分（不能统一初始化为 0，否则显示成假 0）。 */
-const factsOps  = DS.facts_ops ? toObjs(DS.facts_ops) : [];
+/* 2026-12-18：facts_ops 首屏只带近 32 天，历史行由 core_hist 合并后重算（故 let） */
+let factsOps  = DS.facts_ops ? toObjs(DS.facts_ops) : [];
 const OPS_BASE  = ['整体销量','整体流量','成交金额','搜索销量','搜索流量','搜索成交金额'];
 
 /* 人群指标 / PV 监控（单品 × 日期，2026-09-28 新增；**2026-12-09 用户要求整组下线、后续不再统计**）
@@ -1485,7 +1505,13 @@ const withOpsRates = o => {
   return o;
 };
 const audNameMap = {};
-auds.forEach(r => { audNameMap[String(r['人群ID']||'')] = String(r['人群名称']||''); });
+/* 2026-12-18：部署版改由紧凑的 DS.aud_name_map 提供（不再首屏带 audiences_all 整表）；
+   本地版/旧数据无 aud_name_map 时回退用 audiences_all 构建。 */
+if (DS.aud_name_map && Object.keys(DS.aud_name_map).length){
+  Object.keys(DS.aud_name_map).forEach(k => { audNameMap[k] = String(DS.aud_name_map[k] || ''); });
+} else {
+  auds.forEach(r => { audNameMap[String(r['人群ID']||'')] = String(r['人群名称']||''); });
+}
 const kwMap = DS.kw_filter_map  || {};
 const audMap= DS.aud_filter_map || {};
 const kwTypeMap = DS.kw_type_map || {};   // 关键词 -> [关键词类型...]（联动用）
@@ -1496,38 +1522,38 @@ const meta  = DS.meta;
    该顺序同时用于侧栏「投放渠道」多选筛选与效果概览的渠道下拉，保持全站一致。 */
 const CH_ORDER = ['快车','购物触点','京速推','海投','站外','内容广告'];
 const chOrderIdx = c => { const i = CH_ORDER.indexOf(c); return i < 0 ? CH_ORDER.length : i; };
-const channels = [...new Set(factsMainWin.map(r=>String(r['渠道']||'未匹配')))].sort((a,b)=>{
-  const d = chOrderIdx(a) - chOrderIdx(b);
-  return d !== 0 ? d : a.localeCompare(b,'zh');
-});
-
-/* ---- 全局筛选状态 ---- */
-/* ⚠️ 时间轴 / 侧栏产品树 / 账户顺序一律**只用当期窗口**(factsMainWin)：
-   同期(2025)行只在「对比区间」被聚合，不进时间轴，否则日期滑块会出现近一年的空档、
-   侧栏还会多出一批 2025 年老机型（用户 2026-10-16 要求「只加同比按钮」）。 */
-const allDates = [...new Set(factsMainWin.map(r=>r['日期']))].sort();
-const allJc = [...new Set(factsMainWin.map(r=>String(r['简称']??'')))].sort();
-const allDw = [...new Set(factsMainWin.map(r=>String(r['产品定位']??'')))].sort();
-/* 日期输入框的可选下界：当期 = 主窗口起点；对比日期 = 含同期时的最早一天(2025-10) */
-const DATE_MIN_CUR = allDates[0] || '';
-const DATE_MIN_CMP = (YOY_DATES.length && YOY_DATES[0] < DATE_MIN_CUR)
-  ? YOY_DATES[0] : DATE_MIN_CUR;
-const DATE_MAX = allDates[allDates.length-1] || '';
-/* 账户列表：按窗口内花费降序（常用账户靠前）；空值归「未匹配」 */
-const accSpend = {};
-factsMainWin.forEach(r => { const a = String(r['账户昵称']??'').trim() || '未匹配'; accSpend[a] = (accSpend[a]||0) + num(r['花费']||0); });
-const allAcc = Object.keys(accSpend).sort((a,b) => accSpend[b] - accSpend[a]);
+/* ---- 核心派生元数据（2026-12-18）----
+   首屏核心包只带近 32 天的事实行；core_hist 到达合并后必须**整组重建**这些派生量
+   （时间轴 / 产品树 / 账户顺序 / 周历 / 建议窗口）。故统一改为 let + computeCoreMeta()，
+   由 rebuildCoreMeta() 在历史包合并后重算。口径与拆分前逐字一致。 */
+let channels = [], allDates = [], allJc = [], allDw = [];
+let DATE_MIN_CUR = '', DATE_MIN_CMP = '', DATE_MAX = '';
+let accSpend = {}, allAcc = [], jcToDw = {}, jcCount = {}, dwSpend = {}, jcSpend = {}, jcToSidebar = {}, mainJc = new Set();
+function computeCoreMeta(){
+  channels = [...new Set(factsMainWin.map(r=>String(r['渠道']||'未匹配')))].sort((a,b)=>{
+    const d = chOrderIdx(a) - chOrderIdx(b);
+    return d !== 0 ? d : a.localeCompare(b,'zh');
+  });
+  /* ⚠️ 时间轴 / 侧栏产品树 / 账户顺序一律**只用当期窗口**(factsMainWin)：
+     同期(2025)行只在「对比区间」被聚合，不进时间轴，否则日期滑块会出现近一年的空档、
+     侧栏还会多出一批 2025 年老机型（用户 2026-10-16 要求「只加同比按钮」）。 */
+  allDates = [...new Set(factsMainWin.map(r=>r['日期']))].sort();
+  allJc = [...new Set(factsMainWin.map(r=>String(r['简称']??'')))].sort();
+  allDw = [...new Set(factsMainWin.map(r=>String(r['产品定位']??'')))].sort();
+  /* 日期输入框的可选下界：当期 = 主窗口起点；对比日期 = 含同期时的最早一天(2025-10) */
+  DATE_MIN_CUR = allDates[0] || '';
+  DATE_MIN_CMP = (YOY_DATES.length && YOY_DATES[0] < DATE_MIN_CUR)
+    ? YOY_DATES[0] : DATE_MIN_CUR;
+  DATE_MAX = allDates[allDates.length-1] || '';
+  /* 账户列表：按窗口内花费降序（常用账户靠前）；空值归「未匹配」 */
+  accSpend = {};
+  factsMainWin.forEach(r => { const a = String(r['账户昵称']??'').trim() || '未匹配'; accSpend[a] = (accSpend[a]||0) + num(r['花费']||0); });
+  allAcc = Object.keys(accSpend).sort((a,b) => accSpend[b] - accSpend[a]);
+}
 /* 产品定位展示顺序（用户指定：大冰象系列→WILL系列→方糖2.0→方糖系列→战神系列→超值系列→方糕系列→IDP/双净嵌入→中腰日销→入口日销→小冰箱）
    名称严格取自匹配表「产品匹配」页的产品定位列（即 factsMain 的 产品定位 取值）。
    2026-09-09：用户要求「超值系列放在战神下面」，故插入战神系列之后。 */
 const DW_ORDER = ['大冰象系列','WILL系列','方糖2.0','方糖系列','战神系列','超值系列','方糕系列','IDP/双净嵌入','日销','中腰日销','入口日销','小冰箱'];
-/* 简称 → 产品定位（每个简称唯一归属一个定位，便于分组胶囊展示） */
-const jcToDw = {};
-factsMainWin.forEach(r => { const j=String(r['简称']??''), d=String(r['产品定位']??''); if(j && !jcToDw[j]) jcToDw[j]=d; });
-/* 简称行数（分组内按消耗重要性排序用） */
-const jcCount = {};
-factsMainWin.forEach(r => { const j=String(r['简称']??''); if(j) jcCount[j]=(jcCount[j]||0)+1; });
-
 /* 「机皇」优先排序（2026-10-12 用户要求：「按照飞书里的系列放，系列不变，将机皇产品放在前面」）
    —— 产品定位分区与其顺序**完全保持 DW_ORDER 不变**（不新建「机皇」分区）；
       只把每个系列分组内、简称含「机皇」的产品排到该组最前面，其余仍按消耗重要性降序。 */
@@ -1546,19 +1572,29 @@ const jcSortGroup = (a, b) => (JC_TAIL.has(a) ? 1 : 0) - (JC_TAIL.has(b) ? 1 : 0
    - 多选并集：任意时刻可同时选中多个产品定位 / 简称；「全部」清空所有选择。
    - 简称以可点选标签列于其产品定位之下；消耗(花费)为 0 的产品定位 / 简称不显示。名称取自匹配表。 */
 /* 产品定位 / 简称 的全区间花费（用于剔除零消耗项） */
-const dwSpend = {}, jcSpend = {};
-factsMainWin.forEach(r=>{
-  const d=String(r['产品定位']??''), j=String(r['简称']??''), sp=Number(r['花费']||0);
-  dwSpend[d]=(dwSpend[d]||0)+sp;
-  if(j) jcSpend[j]=(jcSpend[j]||0)+sp;
-});
-/* 侧栏主区：直接由匹配表「侧栏」列决定，不再按花费。
-   侧栏=='主区' 的简称进主区胶囊；侧栏=='其他产品' 的简称进底部折叠下拉。
-   仍按「窗口内是否有数据」过滤掉完全没有行的简称（presentJc 来自 allJc）。 */
-const jcToSidebar = {};
-factsMainWin.forEach(r => { const j=String(r['简称']??''), s=String(r['侧栏']??''); if(j && !jcToSidebar[j]) jcToSidebar[j]=s; });
-const mainJc = new Set();
-allJc.forEach(j => { if(jcToSidebar[j] === '主区') mainJc.add(j); });
+function computeCoreMeta2(){
+  /* 简称 → 产品定位（每个简称唯一归属一个定位，便于分组胶囊展示） */
+  jcToDw = {};
+  factsMainWin.forEach(r => { const j=String(r['简称']??''), d=String(r['产品定位']??''); if(j && !jcToDw[j]) jcToDw[j]=d; });
+  /* 简称行数（分组内按消耗重要性排序用） */
+  jcCount = {};
+  factsMainWin.forEach(r => { const j=String(r['简称']??''); if(j) jcCount[j]=(jcCount[j]||0)+1; });
+  dwSpend = {}; jcSpend = {};
+  factsMainWin.forEach(r=>{
+    const d=String(r['产品定位']??''), j=String(r['简称']??''), sp=Number(r['花费']||0);
+    dwSpend[d]=(dwSpend[d]||0)+sp;
+    if(j) jcSpend[j]=(jcSpend[j]||0)+sp;
+  });
+  /* 侧栏主区：直接由匹配表「侧栏」列决定，不再按花费。
+     侧栏=='主区' 的简称进主区胶囊；侧栏=='其他产品' 的简称进底部折叠下拉。
+     仍按「窗口内是否有数据」过滤掉完全没有行的简称（presentJc 来自 allJc）。 */
+  jcToSidebar = {};
+  factsMainWin.forEach(r => { const j=String(r['简称']??''), s=String(r['侧栏']??''); if(j && !jcToSidebar[j]) jcToSidebar[j]=s; });
+  mainJc = new Set();
+  allJc.forEach(j => { if(jcToSidebar[j] === '主区') mainJc.add(j); });
+}
+computeCoreMeta();
+computeCoreMeta2();
 
 function renderDwJcCaps(){
   const el = document.getElementById('fDwJcCaps');
@@ -1695,6 +1731,7 @@ const inApp = r => fAppendOn || !('追加' in r) || String(r['追加']||'').trim
 /* 关键词类型表 本地筛选（列筛选）：空集 = 全部；非空 = 只显示勾选类型 */
 let kwTypeSel = new Set();
 let kwTypeInit = false;
+let kwTypeAllOn = false;   /* 2026-12-18：历史核心到达后若仍是「全选」则自动纳入新增类型 */
 /* 联动下钻：关键词类型 / 人群一级分类 / 人群二级分类 / 人群三级分类
    ⚠️ 人群改为**严格三级级联**（2026-09-28 用户要求「从一级筛选开始」）：
      点一级→只一级；点二级→一级+二级；点三级→一级+二级+三级（上级自动补齐）。
@@ -1807,9 +1844,14 @@ document.getElementById('srcinfo').textContent =
 /* ---- 告警 / 调整建议 ---- */
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
-/* 近一周 / 近一月 日期窗口（随数据范围滚动，与 UI 日期区间无关） */
-const weekDates  = new Set(allDates.slice(Math.max(0, allDates.length - 7)));
-const monthDates = new Set(allDates.slice(Math.max(0, allDates.length - 30)));
+/* 近一周 / 近一月 日期窗口（随数据范围滚动，与 UI 日期区间无关）
+   2026-12-18：历史核心包到达后需随 allDates 重建 → let + 重算函数 */
+let weekDates = new Set(), monthDates = new Set();
+function computeWeekWindows(){
+  weekDates  = new Set(allDates.slice(Math.max(0, allDates.length - 7)));
+  monthDates = new Set(allDates.slice(Math.max(0, allDates.length - 30)));
+}
+computeWeekWindows();
 
 function sumObjs(rows){
   const o = {}; BASE.forEach(c => o[c] = 0);
@@ -1835,10 +1877,13 @@ function sumObjs(rows){
         默认排除「追加」；ROI 一律直接口径；「消耗占比」= 该对象 7 日花费 ÷ 账户同期总花费；
         「品 · 分类」里的占比 = 该分类花费 ÷ 该单品词（或人群）总花费。
    ============================================================================ */
-const BRIEF_WINDOWS = (() => {
+/* 2026-12-18：BRIEF_WINDOWS 随 allDates 重建（历史核心包合并后重算） */
+let BRIEF_WINDOWS = null;
+function computeBriefWindows(){
   const d = allDates.slice(0, -1);
-  return { w7:d.slice(-7), p7:d.slice(-14,-7), w3:d.slice(-3), p3:d.slice(-6,-3) };
-})();
+  BRIEF_WINDOWS = { w7:d.slice(-7), p7:d.slice(-14,-7), w3:d.slice(-3), p3:d.slice(-6,-3) };
+}
+computeBriefWindows();
 const BRIEF_RANGE = () => {
   const W = BRIEF_WINDOWS;
   return `${W.w7[0]||'—'}~${W.w7[W.w7.length-1]||'—'} / ${W.w3[0]||'—'}~${W.w3[W.w3.length-1]||'—'}`;
@@ -3321,7 +3366,14 @@ function renderZwDetail(){
   h += `<tr class="totrow">${ht}</tr></tbody></table></div>`;
   body.innerHTML = h;
 }
+let _zwPending = false;   /* 2026-12-18：站外明细在历史核心包里 → 未到货时先拉包，到货后自动打开 */
 function openZwDetail(){
+  if (LAZY_COREHIST && !coreHistReady){
+    _zwPending = true;
+    if (!coreHistFailed){ showCoreHistMask('正在加载站外明细…', false); loadCoreHist(); }
+    else { showCoreHistMask('历史数据加载失败，当前仅显示近 32 天', true); }
+    return;
+  }
   renderZwDetail();
   document.getElementById('zwModal').removeAttribute('hidden');
   document.body.style.overflow = 'hidden';
@@ -4081,15 +4133,16 @@ function renderDimFilters(k){
 
 function renderDimTable(k){
   const cfg = DIMTABS[k], dimCols = cfg.names;
-  /* 人群包（facts_aud.js）未到货：触发加载 + 占位提示，避免空白表格被误读成「没数据」 */
+  /* 人群包（facts_aud.js）未到货：触发加载 + 占位提示，避免空白表格被误读成「没数据」
+     2026-12-18：人群包(≈1.2MB)排在明细/历史核心之后 → 门未开时只占位（点占位可手动提前拉） */
   if (k === 'aud' && !audReady && LAZY_AUD){
-    loadAud();
+    if (audGateOpen()) loadAud();
     const el0 = document.getElementById(cfg.table);
     if (el0){
       el0.innerHTML = '<tbody><tr><td class="l" style="padding:18px 8px;color:#718096">'
         + (audFailed ? '⚠️ 人群数据包加载失败，点击此处重试' : '人群数据加载中…')
         + '</td></tr></tbody>';
-      el0.onclick = audFailed ? function(){ window.__retryAud(); } : null;
+      el0.onclick = audFailed ? function(){ window.__retryAud(); } : function(){ prefetchAud(); };
     }
     return;
   }
@@ -4249,11 +4302,11 @@ function renderAudTree(){
   const el = document.getElementById(cfg.table); if(!el) return;
   /* 人群包未到货：触发加载 + 占位（空白树容易被误读成「人群数据为空」） */
   if (!audReady && LAZY_AUD){
-    loadAud();
+    if (audGateOpen()) loadAud();
     el.innerHTML = '<tbody><tr><td class="l" style="padding:18px 8px;color:#718096">'
       + (audFailed ? '⚠️ 人群数据包加载失败，点击此处重试' : '人群数据加载中…')
       + '</td></tr></tbody>';
-    el.onclick = audFailed ? function(){ window.__retryAud(); } : null;
+    el.onclick = audFailed ? function(){ window.__retryAud(); } : function(){ prefetchAud(); };
     return;
   }
   el.onclick = null;
@@ -4585,7 +4638,7 @@ function renderAudChFilter(){
   if(!el) return;
   /* 人群包未到货：渠道清单取不到 → 先给占位，到货后 loadAud() 会重绘本函数 */
   if (!audReady && LAZY_AUD){
-    loadAud();
+    if (audGateOpen()) loadAud();
     el.innerHTML = '<span class="lab">渠道</span><span style="color:#718096">人群数据加载中…</span>';
     return;
   }
@@ -4768,7 +4821,7 @@ function renderDetail(kind){
     + `${rs.length>150?'（显示前 150 项）':''}；点列头可换排序；末行「总计」为当前范围全量汇总`
     + (drillVal ? `　·　已按「${isKw ? (drillName + '：' + drillVal) : drillVal}」联动筛选` : '');
 }
-function refreshTables(){ renderDetail('kw'); renderDetail('aud'); }
+function refreshTables(){ if (histBlocked()) return; renderDetail('kw'); renderDetail('aud'); }
 function renderDrillChip(){
   document.getElementById('kwDrill').innerHTML = drillKwType
     ? `<span class="chip">${drillKwType}<a class="x" data-c="kw">✕</a></span>` : '';
@@ -5100,6 +5153,13 @@ function renderSummary(){
 }
 
 function applyAll(){
+  /* 2026-12-18：所选区间早于首屏核心包窗口（近 32 天）且历史包未到 → 先拉历史包，
+     期间不渲染（避免按残缺数据算出假总计），到货后 refreshCoreMetaUI 自动重绘。 */
+  if (histBlocked()){
+    showCoreHistMask(coreHistFailed ? '历史数据加载失败，当前仅显示近 32 天' : '正在加载历史数据…', coreHistFailed);
+    if (!coreHistFailed) loadCoreHist();
+    return;
+  }
   renderAlerts();
   if (!document.getElementById('adviceModal').hasAttribute('hidden')) renderAdvicePanel();
   if (!document.getElementById('zwModal').hasAttribute('hidden')) renderZwDetail();
@@ -5169,7 +5229,8 @@ function renderKwTypeFilters(){
   factsKwWin.forEach(r => { const t = kwTypeName(r); spend[t] = (spend[t]||0) + num(r['花费']||0); });
   const types = Object.keys(spend).sort((a,b) => spend[b]-spend[a]);
   /* 首次渲染：默认全选（=不过滤），与改动前行为一致 */
-  if(!kwTypeInit){ kwTypeSel = new Set(types); kwTypeInit = true; }
+  if(!kwTypeInit){ kwTypeSel = new Set(types); kwTypeInit = true; kwTypeAllOn = true; }
+  else if(kwTypeAllOn){ types.forEach(t => kwTypeSel.add(t)); }
   const allOn = types.length>0 && types.every(t => kwTypeSel.has(t));
   el.innerHTML = `<span class="fbar-lbl">关键词类型<span class="fbar-sub">（勾选=只看选中项）</span></span>`
     + `<label class="fbar-all"><input type="checkbox" data-all="1" ${allOn?'checked':''}> 全部</label>`
@@ -5183,6 +5244,7 @@ function renderKwTypeFilters(){
       const t = decodeURIComponent(e.target.dataset.t);
       if(e.target.checked) kwTypeSel.add(t); else kwTypeSel.delete(t);
     }
+    kwTypeAllOn = types.length>0 && types.every(t => kwTypeSel.has(t));
     renderKwTypeFilters();
     renderDimTable('kw');
   }));
@@ -5204,10 +5266,13 @@ renderAppendBtn();
      昨天     → 区间 = 锚点前一天，对比 = 再前一天（前天）
      近7天    → 区间 = 锚点前 7 天，对比 = 再往前 7 天
      近15天   → 区间 = 锚点前 15 天，对比 = 再往前 15 天 */
-const qAnchor = (() => {
+/* 2026-12-18：allDates 会被历史核心包扩长 → qAnchor 必须可重算（否则下标会指错日期） */
+let qAnchor = 0;
+function computeQAnchor(){
   const i = allDates.indexOf(todayStr);
-  return i >= 0 ? i : Math.max(0, allDates.length - 1);
-})();
+  qAnchor = i >= 0 ? i : Math.max(0, allDates.length - 1);
+}
+computeQAnchor();
 const qSpan = (from, to) => {          /* 下标区间(含端点) -> [起,止]，越界自动钳制 */
   const n = allDates.length; if (!n) return ['', ''];
   const a = Math.max(0, Math.min(n - 1, from)), b = Math.max(0, Math.min(n - 1, to));
@@ -5316,13 +5381,43 @@ const weekLabel = mon => {
   const a = toDash(mon), b = toDash(addDays(mon, 6));
   return a.slice(0,4) === b.slice(0,4) ? `${a.slice(5)}~${b.slice(5)}` : `${a}~${b}`;
 };
-const WEEKS = (() => {
-  if (!allDates.length) return [];
+/* 2026-12-18：WEEKS 随 allDates 重建（历史核心包合并后由 rebuildCoreMeta 重算） */
+let WEEKS = [];
+function computeWeeks(){
+  if (!allDates.length){ WEEKS = []; return; }
   const out = []; let m = weekMonday(allDates[0]);
   const last = weekMonday(allDates[allDates.length-1]);
   while (m <= last && out.length < 600){ out.push(m); m = addDays(m, 7); }
-  return out;
-})();
+  WEEKS = out;
+}
+computeWeeks();
+
+/* 历史核心包合并后：整组重建派生元数据（2026-12-18） */
+function rebuildCoreMeta(){
+  computeCoreMeta();
+  computeCoreMeta2();
+  computeZwMeta();
+  computeWeekWindows();
+  computeBriefWindows();
+  computeQAnchor();
+  computeWeeks();
+}
+/* 历史核心包到达后重绘依赖元数据/事实表的全部 UI */
+function refreshCoreMetaUI(){
+  try { renderDwJcCaps(); } catch(_){}
+  try { renderChSel(); } catch(_){}
+  try { renderAccSel(); } catch(_){}
+  try { renderKwTypeFilters(); } catch(_){}
+  try { renderZwCatFilters(); } catch(_){}
+  try {
+    setDateInput('fDateFrom', fDateFrom); setDateInput('fDateTo', fDateTo);
+    setDateInput('fCmpFrom', fCmpFrom);   setDateInput('fCmpTo', fCmpTo);
+  } catch(_){}
+  try { markQuick(matchQuick()); } catch(_){}
+  try { renderWeekBtns(); } catch(_){}
+  try { applyAll(); } catch(e){ console.warn('[看板] 历史核心到达后重绘失败：', e && e.message); }
+  if (typeof _zwPending !== 'undefined' && _zwPending){ _zwPending = false; try { openZwDetail(); } catch(_){} }
+}
 const wkClamp = i => WEEKS[Math.max(0, Math.min(WEEKS.length-1, i))];
 const anchorWeek = () => weekMonday(allDates[qAnchor] || allDates[allDates.length-1] || '');
 /* WEEKS / wkClamp / anchorWeek 就绪 —— 之后周相关的取值（reportWeeks 等）才允许访问它们，
@@ -5578,6 +5673,14 @@ function renderComp(){
   const meta = document.getElementById('compMeta');
   if (!body) return;
   const c = DS && DS.comp;
+  /* 2026-12-18：竞品数据外置为 comp.js（仅竞品页用）→ 未到货时占位并（在竞品页时）触发加载 */
+  if (!c && LAZY_COMP){
+    if (meta) meta.textContent = '';
+    if (!compReady && !compFailed && !compLoading && sheetMode === 'comp') loadComp();
+    body.innerHTML = '<div class="card"><div class="desc">'
+      + (compFailed ? '竞品数据加载失败，请刷新页面重试。' : '正在加载竞品数据…') + '</div></div>';
+    return;
+  }
   const ds = compAllDates();
   if (!c || !c.groups || !c.groups.length || !ds.length){
     if (meta) meta.textContent = '';
@@ -5901,6 +6004,12 @@ if (dayWeekBtn) dayWeekBtn.addEventListener('click', () => {
   dayWeekMode = !dayWeekMode;
   dayWeekBtn.classList.toggle('on', dayWeekMode);
   dayWeekBtn.textContent = dayWeekMode ? '按日' : '按周';
+  /* 2026-12-18：按周模式固定展示最近 8 个自然周（56 天）→ 超出首屏核心包窗口时先拉历史包 */
+  if (dayWeekMode && LAZY_COREHIST && !coreHistReady){
+    showCoreHistMask(coreHistFailed ? '历史数据加载失败，当前仅显示近 32 天' : '正在加载历史数据…', coreHistFailed);
+    if (!coreHistFailed) loadCoreHist();
+    return;
+  }
   renderDayTable();
 });
 
@@ -6131,14 +6240,149 @@ renderDwFilters(); renderDwTree();
 renderKPIs(); renderSummary(); renderAlerts();
 hideBootMask();          // 数据已可见 → 先撤掉顶部加载条
 
-/* 等 ECharts 就绪再画图（库已 async 外链；最多等 30s 兜底） */
-const _ecOk = await waitEcharts(30000);
-if (!_ecOk) console.warn('[看板] ECharts 未在 30s 内就绪，图表区域可能为空');
+/* 2026-12-18：ECharts 改为首屏渲染后再动态加载（不再与核心包抢带宽）；
+   本地版 LAZY_ECHARTS=null，<script src="lib/echarts.min.js"> 同步加载即可。 */
+if (LAZY_ECHARTS) loadEcharts();
+
+/* 等 ECharts 就绪再画图（库已 async 外链；最多等 60s 兜底） */
+const _ecOk = await waitEcharts(60000);
+if (!_ecOk) console.warn('[看板] ECharts 未在 60s 内就绪，图表区域可能为空');
 
 renderChCmpSel(); drawChannelCompare();
 applyAll();
 initCopyButtons();   // 表格标题右侧的「复制」按钮（放在表格首次渲染之后，幂等）
 renderComp();        // 竞品页（首屏预渲染一次，页签切过去时再用 renderComp 刷新）
+
+/* 首屏渲染完成后后台补历史核心数据（近 32 天之外的事实行 + facts_zw）。
+   历史包到达 → 合并 → 重建派生元数据 → 重绘（口径与全量内嵌完全一致）。 */
+function loadEcharts(){
+  if (window.__ecLoading) return;
+  window.__ecLoading = true;
+  const s = document.createElement('script');
+  s.src = LAZY_ECHARTS;
+  s.async = true;
+  document.head.appendChild(s);
+}
+let _histMask = null;
+function showCoreHistMask(msg, retry){
+  if (!document.body) return;
+  if (!_histMask || !_histMask.parentNode){
+    _histMask = document.createElement('div');
+    _histMask.id = 'coreHistMask';
+    _histMask.style.cssText = 'position:fixed;inset:0;z-index:99990;background:rgba(16,24,40,.42);'
+      + 'display:flex;align-items:center;justify-content:center;font:14px/1.7 system-ui,"Microsoft YaHei";';
+    document.body.appendChild(_histMask);
+  }
+  _histMask.innerHTML = '<div style="background:#fff;border-radius:14px;padding:22px 28px;max-width:420px;'
+    + 'text-align:center;box-shadow:0 18px 44px -18px rgba(0,0,0,.35)">'
+    + '<div style="font-size:15px;font-weight:700;color:#16202E">' + (msg || '正在加载历史数据…') + '</div>'
+    + (retry ? '<button type="button" id="coreHistRetry" style="margin-top:12px;padding:7px 18px;border:none;'
+             + 'border-radius:9px;background:#3B6EF6;color:#fff;font-size:13px;cursor:pointer">重试</button>' : '')
+    + '</div>';
+  if (retry){
+    const b = document.getElementById('coreHistRetry');
+    if (b) b.onclick = function(){ coreHistTried = 0; coreHistFailed = false; showCoreHistMask('正在加载历史数据…', false); loadCoreHist(); };
+  }
+}
+function hideCoreHistMask(){
+  if (_histMask && _histMask.parentNode) _histMask.parentNode.removeChild(_histMask);
+  _histMask = null;
+}
+function coreLo(){
+  return (DS.core_window && DS.core_window.length === 2) ? String(DS.core_window[0]) : null;
+}
+/* 所选日期/对比日期是否早于首屏核心包已覆盖的最早日期（= 需要历史核心包） */
+function histBlocked(){
+  const lo = coreLo();
+  if (!LAZY_COREHIST || coreHistReady || !lo) return false;
+  const lt = x => !!x && String(x) < lo;
+  return lt(fDateFrom) || lt(fDateTo) || lt(fCmpFrom) || lt(fCmpTo);
+}
+function mergeCoreHist(d){
+  let n = 0;
+  ['facts_main','facts_kw','facts_ops'].forEach(function(k){
+    const t = d && d[k];
+    if (t && t.rows && t.rows.length && DS[k] && DS[k].rows){
+      DS[k].rows = DS[k].rows.concat(t.rows);
+      n += t.rows.length;
+    }
+  });
+  if (d && d.facts_zw && d.facts_zw.rows && d.facts_zw.rows.length){
+    DS.facts_zw = d.facts_zw;
+    n += d.facts_zw.rows.length;
+  }
+  if (d && d.keywords_all && !DS.keywords_all) DS.keywords_all = d.keywords_all;
+  if (d && d.W && d.W.length === 2 && coreLo() && String(d.W[0]) < coreLo()){
+    DS.core_window = [String(d.W[0]), (DS.core_window && DS.core_window[1]) || String(d.W[1])];
+  }
+  rebuildFactsFromDS();
+  factsOps = DS.facts_ops ? toObjs(DS.facts_ops) : [];
+  return n;
+}
+function loadCoreHist(){
+  if (!LAZY_COREHIST || coreHistReady || coreHistLoading || coreHistTried >= 2) return;
+  coreHistLoading = true; coreHistFailed = false;
+  const s = document.createElement('script');
+  s.src = coreHistTried === 0 ? LAZY_COREHIST
+    : LAZY_COREHIST + (LAZY_COREHIST.indexOf('?') >= 0 ? '&' : '?') + '_r=' + Date.now();
+  s.onload = async function(){
+    try{
+      if (COREHIST_VER && window.__COREHIST_PACK_VER__ !== COREHIST_VER)
+        throw new Error('历史核心包完整性校验不通过（响应可能被截断或命中旧缓存）');
+      const d = await unpackLazy(window.__COREHIST_PACK__);
+      const n = mergeCoreHist(d);
+      if (!n) throw new Error('历史核心包为空');
+      coreHistReady = true; coreHistLoading = false; coreHistFailed = false;
+      window.__coreHistReady = true;
+      hideCoreHistMask();
+      try { rebuildCoreMeta(); } catch(e){ console.warn('[看板] 历史核心重建元数据失败：', e && e.message); }
+      try { refreshCoreMetaUI(); } catch(e){ console.warn('[看板] 历史核心重绘失败：', e && e.message); }
+      maybePrefetchAud();
+    }catch(e){ failCoreHist(e); }
+  };
+  s.onerror = function(){ failCoreHist(); };
+  document.head.appendChild(s);
+}
+function failCoreHist(e){
+  coreHistLoading = false;
+  try { document.querySelectorAll('script[src*="core_hist.js"]').forEach(function(n){ n.remove(); }); } catch(_){}
+  coreHistTried++;
+  if (coreHistTried < 2){ setTimeout(loadCoreHist, 800); return; }
+  coreHistFailed = true;
+  if (_histMask || _zwPending) showCoreHistMask('历史数据加载失败，当前仅显示近 32 天', true);
+  console.warn('[看板] 历史核心包加载失败（已重试 ' + coreHistTried + ' 次）：', e && e.message);
+  maybePrefetchAud();
+}
+/* 竞品包按需加载（切到竞品页才拉；竞品包到货后重绘竞品页） */
+function loadComp(){
+  if (!LAZY_COMP || compReady || compLoading || compTried >= 2) return;
+  compLoading = true; compFailed = false;
+  const s = document.createElement('script');
+  s.src = compTried === 0 ? LAZY_COMP
+    : LAZY_COMP + (LAZY_COMP.indexOf('?') >= 0 ? '&' : '?') + '_r=' + Date.now();
+  s.onload = async function(){
+    try{
+      if (COMP_VER && window.__COMP_PACK_VER__ !== COMP_VER)
+        throw new Error('竞品包完整性校验不通过（响应可能被截断或命中旧缓存）');
+      const d = await unpackLazy(window.__COMP_PACK__);
+      if (!d || !d.comp || !d.comp.groups) throw new Error('竞品包为空');
+      DS.comp = d.comp;
+      compReady = true; compLoading = false; compFailed = false;
+      try { renderComp(); } catch(_){}
+    }catch(e){ failComp(e); }
+  };
+  s.onerror = function(){ failComp(); };
+  document.head.appendChild(s);
+}
+function failComp(e){
+  compLoading = false;
+  try { document.querySelectorAll('script[src*="comp.js"]').forEach(function(n){ n.remove(); }); } catch(_){}
+  compTried++;
+  if (compTried < 2){ setTimeout(loadComp, 800); return; }
+  compFailed = true;
+  console.warn('[看板] 竞品包加载失败：', e && e.message);
+  try { renderComp(); } catch(_){}
+}
 
 /* 首屏渲染完成后异步拉取明细事实表（分文件模式）；到达后回填并重渲染明细表 / 调整建议。
    ⚠️ 2026-10-15 修复：原先 onload 里 catch(e){} **静默吞错** —— 一旦 detail.js 因
@@ -6168,7 +6412,7 @@ function loadDetail(){
       fillDetailFacts();
       detailReady = true; detailLoading = false; detailFailed = false;
       refreshTables();
-      prefetchYoy();          /* 明细已到 → 再预取同期包，避免抢首屏带宽 */
+      maybePrefetchAud();     /* 2026-12-18：明细到货后与历史核心一起放行人群包（yoy 再排队） */
       const am = document.getElementById('adviceModal');
       if (am && !am.hasAttribute('hidden')) renderAdvicePanel();
     }catch(e){ failDetail(); }
@@ -6184,6 +6428,7 @@ function failDetail(){
   detailFailed = true;
   refreshTables();
   console.warn('[看板] 明细数据加载失败（已重试 ' + detailTried + ' 次）：可能是网络中断或 CDN 返回了不完整的 detail.js');
+  maybePrefetchAud();
 }
 /* 供表内「点此重试」链接调用：重置计数后立即重拉 */
 window.__retryDetail = function(){ detailTried = 0; detailFailed = false; loadDetail(); };
@@ -6240,14 +6485,21 @@ function loadYoy(){
   });
   return yoyP;
 }
-/* 后台预取：明细到达后再拉，避免和明细抢带宽；12s 兜底（明细失败也要能预取） */
+/* 后台预取：明细到达后再拉，避免和明细抢带宽；12s 兜底（明细失败也要能预取）
+   2026-12-18：改为人群包到货后再排队（yoy 到货后接竞品包），慢链路上先保证首屏与明细。 */
 let yoyPrefetched = false;
 function prefetchYoy(){
   if (yoyPrefetched || !LAZY_YOY) return;
   yoyPrefetched = true;
-  loadYoy();
+  loadYoy().then(function(){ prefetchComp(); });
 }
-setTimeout(prefetchYoy, 12000);
+setTimeout(prefetchYoy, 90000);
+let compPrefetched = false;
+function prefetchComp(){
+  if (compPrefetched || !LAZY_COMP || compReady) return;
+  compPrefetched = true;
+  loadComp();
+}
 
 /* ---- 人群事实表懒加载（2026-11-12 首屏瘦身）--------------------------------
    facts_aud 独占核心包 88% 体积，却与首屏 KPI / 趋势图无关（只服务人群分类维度表、
@@ -6271,12 +6523,14 @@ function loadAud(){
       if (typeof DIMTABS !== 'undefined' && DIMTABS.aud) DIMTABS.aud.fact = factsAud;
       audReady = true; audLoading = false;
       try { refreshTables(); } catch(_){}
-      /* 人群分类树 / 渠道筛选条 / 维度表都依赖 factsAud，到货后一并重绘 */
+      /* 人群分类树 / 渠道筛选条依赖 factsAud，到货后重绘。
+         ⚠️ 2026-12-18：不能再调 renderDimTable('aud') —— 它和 renderAudTree 写同一个
+         #audDimTable，且渲染的是「一级/二级/三级」扁平表，会把树覆盖掉。 */
       try { renderAudTree(); } catch(_){}
       try { renderAudChFilter(); } catch(_){}
-      try { renderDimTable('aud'); } catch(_){}
       const am = document.getElementById('adviceModal');
       if (am && !am.hasAttribute('hidden')) { try { renderAdvicePanel(); } catch(_){} }
+      prefetchYoy();          /* 2026-12-18：人群包到货后再排同期包 → 竞品包 */
     }catch(e){
       audLoading = false;
       try { document.querySelectorAll('script[src*="facts_aud.js"]').forEach(function(n){ n.remove(); }); } catch(_){}
@@ -6287,6 +6541,7 @@ function loadAud(){
       try { refreshTables(); } catch(_){}
       try { renderAudTree(); } catch(_){}
       try { renderAudChFilter(); } catch(_){}
+      prefetchYoy();
     }
   };
   s.onerror = function(){
@@ -6299,15 +6554,32 @@ function loadAud(){
     try { refreshTables(); } catch(_){}
     try { renderAudTree(); } catch(_){}
     try { renderAudChFilter(); } catch(_){}
+    prefetchYoy();
   };
   document.head.appendChild(s);
 }
 window.__retryAud = function(){ audTried = 0; audFailed = false; loadAud(); };
-/* 与 detail.js 错峰：明细首屏后立即拉（底部明细表要用），人群包 1.5s 后再拉 */
+/* 2026-12-18 加载顺序（慢链路优先「先看到数据」）：
+   ① 首屏 = index + 近 32 天核心包 → 立即渲染 KPI/表格；
+   ② 首屏后：图表库 + 明细包 + 历史核心包（后台，约 0.4s 起）；
+   ③ 明细 & 历史核心都到齐 → 人群包 → 同期包 → 竞品包（切竞品页时也会立即拉）。
+   兜底定时器防某一步失败后链条卡死。 */
 let audPrefetched = false;
 function prefetchAud(){ if (audPrefetched || !LAZY_AUD) return; audPrefetched = true; loadAud(); }
-setTimeout(prefetchAud, 1500);
+/* 人群包门控：明细包 & 历史核心包都到齐（或失败）才放行，避免 1.2MB 人群包抢关键包带宽 */
+function audGateOpen(){
+  if (!LAZY_AUD) return true;
+  const dOk = (detailReady || detailFailed || !LAZY_DETAIL);
+  const cOk = (coreHistReady || coreHistFailed || !LAZY_COREHIST);
+  return dOk && cOk;
+}
+function maybePrefetchAud(){
+  if (audPrefetched || !LAZY_AUD) return;
+  if (audGateOpen()) prefetchAud();
+}
+setTimeout(maybePrefetchAud, 20000);
 if (LAZY_DETAIL) loadDetail();
+if (LAZY_COREHIST) setTimeout(loadCoreHist, 400);
 
 /* 明细表全屏放大：点击右上角按钮，卡片变固定浮层，表格一次看更多行 */
 function toggleFs(card, btn){
@@ -6389,6 +6661,6 @@ document.addEventListener('keydown', function(e){
 </script>
 <!-- ECharts：放在文档末尾，避免 470KB 库阻塞 <head> 解析（首屏优化，2026-11-07）。
      build_dashboard.py 的 inline_echarts() 会按这个标签原地替换为内联库，位置不变。 -->
-<script src="echarts.min.js?v=fd99176dd2" async></script>
+
 </body>
 </html>
